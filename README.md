@@ -34,4 +34,4 @@ docs/            effort log and report
 
 ## Status
 
-Work in progress. See `docs/EFFORT_LOG.md`.
+Work in progress. See `docs/PROJECT_NOTES.md` and `docs/EFFORT_LOG.md`.
