@@ -10,6 +10,19 @@ PY=${PY:-python3.12}
 .venv/bin/pip install --retries 10 --timeout 60 \
   "torch==2.2.2" "torchaudio==2.2.2" "numpy<2" "nemo_toolkit[asr]==2.4.1" \
   imageio-ffmpeg onnx onnxruntime pytest "huggingface_hub[cli]"
+# pyarrow >= 21 needs numpy 2, which breaks torch 2.2.2. NeMo imports `datasets` (-> pyarrow) but
+# does not use it for inference, so pip's "datasets requires pyarrow>=21" warning is harmless.
+.venv/bin/pip install --retries 10 --timeout 60 --only-binary=pyarrow "pyarrow==20.0.0"
+# torch.nn.attention (torch >= 2.3) is provided by src/edgevoice/torch_compat.py at runtime.
+
+# Second venv for llama.cpp's convert_hf_to_gguf.py. Deviations from its requirements file:
+# torch 2.2.2 instead of 2.11 (no newer Intel Mac wheel), numpy 1.x, and gguf-py is not installed
+# (it pins numpy >= 2.2.6); the script imports gguf-py from the llama.cpp sources instead.
+[ -d .venv-convert ] || "$PY" -m venv .venv-convert
+.venv-convert/bin/pip install --retries 10 --timeout 60 \
+  --only-binary=sentencepiece,tokenizers,safetensors \
+  "torch==2.2.2" "numpy<2" "transformers==4.57.6" \
+  "sentencepiece>=0.1.98,<0.3.0" "protobuf>=4.21.0,<5.0.0" safetensors tqdm pyyaml requests
 
 # Models (gated on the Hub: accept the terms, then `hf auth login`).
 .venv/bin/hf download DigitalUmuganda/Mbaza-ASR-Afrivoice-660h Mbaza-ASR-Afrivoice-660h.nemo \
