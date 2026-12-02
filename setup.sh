@@ -18,3 +18,12 @@ PY=${PY:-python3.12}
   model.safetensors config.json generation_config.json tokenizer.json tokenizer_config.json \
   chat_template.jinja processor_config.json \
   --local-dir models/llm-baseline
+
+# llama.cpp (pinned build): prebuilt macOS x64 binaries + sources for convert_hf_to_gguf.py
+LLAMA_TAG=b12925
+mkdir -p tools/llama.cpp && cd tools/llama.cpp
+curl -fL --retry 5 -C - -o "llama-$LLAMA_TAG-bin-macos-x64.tar.gz" \
+  "https://github.com/ggml-org/llama.cpp/releases/download/$LLAMA_TAG/llama-$LLAMA_TAG-bin-macos-x64.tar.gz"
+curl -fL --retry 5 -C - -o "$LLAMA_TAG.tar.gz" \
+  "https://github.com/ggml-org/llama.cpp/archive/refs/tags/$LLAMA_TAG.tar.gz"
+tar -xzf "llama-$LLAMA_TAG-bin-macos-x64.tar.gz" && tar -xzf "$LLAMA_TAG.tar.gz"

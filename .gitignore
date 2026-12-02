@@ -5,9 +5,13 @@ models/
 __pycache__/
 *.pyc
 .venv/
+.venv-convert/
 
 # System
 .DS_Store
 
 # Local install logs
 logs/
+
+# Third-party binaries and sources (fetched by setup.sh)
+tools/
