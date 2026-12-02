@@ -1,0 +1,13 @@
+# Model weights (downloaded or produced locally, never committed)
+models/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# System
+.DS_Store
+
+# Local install logs
+logs/

@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# One-time setup (needs internet). After this, everything runs offline.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+PY=${PY:-python3.12}
+[ -d .venv ] || "$PY" -m venv .venv
+.venv/bin/pip install --upgrade pip
+# Intel Macs: the last PyTorch wheel is 2.2.2, so NeMo is pinned to 2.4.1 (NeMo >= 3.0 needs torch >= 2.6).
+.venv/bin/pip install --retries 10 --timeout 60 \
+  "torch==2.2.2" "torchaudio==2.2.2" "numpy<2" "nemo_toolkit[asr]==2.4.1" \
+  imageio-ffmpeg onnx onnxruntime pytest "huggingface_hub[cli]"
+
+# Models (gated on the Hub: accept the terms, then `hf auth login`).
+.venv/bin/hf download DigitalUmuganda/Mbaza-ASR-Afrivoice-660h Mbaza-ASR-Afrivoice-660h.nemo \
+  --local-dir models/asr-baseline
+.venv/bin/hf download google/gemma-4-12B-it-qat-q4_0-unquantized \
+  model.safetensors config.json generation_config.json tokenizer.json tokenizer_config.json \
+  chat_template.jinja processor_config.json \
+  --local-dir models/llm-baseline
