@@ -1,0 +1,30 @@
+{
+  "tag": "nemo_fp32",
+  "model": "models/asr-baseline/Mbaza-ASR-Afrivoice-660h.nemo",
+  "disk_bytes": 486707200,
+  "precision": "FP32",
+  "runtime": "NeMo (PyTorch CPU), greedy CTC",
+  "threads": 8,
+  "clips": 10,
+  "total_audio_s": 128.505,
+  "ref_words": 214,
+  "errors": 63,
+  "wer": 0.2944,
+  "total_transcription_s_median": 6.9347,
+  "rtf": 0.054,
+  "runs": "1 warm-up + 3 measured per clip; per-clip median, summed",
+  "import_s": 14.317,
+  "load_s": 2.915,
+  "load_kind": "cached (file read before, OS page cache warm); restore_from only, imports excluded",
+  "rss_after_load_bytes": 1557663744,
+  "peak_rss_inference_bytes": 2826600448,
+  "process_max_rss_bytes": 2826600448,
+  "memory_method": "psutil RSS sampled every 10 ms during all inference runs; ru_maxrss for the whole process",
+  "environment": {
+    "python": "3.12.1",
+    "machine": "x86_64",
+    "macos": "26.7.1",
+    "torch": "2.2.2",
+    "nemo": "2.4.1"
+  }
+}

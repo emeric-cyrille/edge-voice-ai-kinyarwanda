@@ -115,6 +115,35 @@ class LlamaServer:
             wall_s=wall,
         )
 
+    def stream(self, user_text: str, timeout_s: float = 1800, **overrides):
+        """Yield the answer text as it grows, then return a Completion (StopIteration.value).
+        Closing the generator closes the HTTP connection, and llama-server stops generating:
+        this is how the app cancels a request."""
+        body = {"prompt": build_prompt(user_text), **GENERATION, **overrides, "stream": True}
+        req = urllib.request.Request(self.url + "/completion", data=json.dumps(body).encode(),
+                                     headers={"Content-Type": "application/json"})
+        t0 = time.perf_counter()
+        text, last = "", {}
+        try:
+            with urllib.request.urlopen(req, timeout=timeout_s) as r:
+                for raw in r:
+                    line = raw.decode("utf-8").strip()
+                    if not line.startswith("data: "):
+                        continue
+                    last = json.loads(line[6:])
+                    text += last.get("content", "")
+                    yield text
+                    if last.get("stop"):
+                        break
+        except (urllib.error.URLError, ConnectionError, TimeoutError) as e:
+            raise LLMError(f"The language model did not answer: {e}") from e
+        t = last.get("timings", {})
+        return Completion(text=text.strip(), prompt_tokens=int(t.get("prompt_n", 0)),
+                          generated_tokens=int(t.get("predicted_n", 0)),
+                          prompt_ms=float(t.get("prompt_ms", 0.0)),
+                          generation_ms=float(t.get("predicted_ms", 0.0)),
+                          stop_reason=str(last.get("stop_type", "")), wall_s=time.perf_counter() - t0)
+
     def close(self) -> None:
         if self.proc.poll() is None:
             self.proc.terminate()

@@ -1,0 +1,37 @@
+{
+  "tag": "q4_0",
+  "model": "models/llm-gguf/gemma-4-12b-it-q4_0.gguf",
+  "disk_bytes": 6975879296,
+  "runtime": "llama.cpp b12925 llama-server, CPU",
+  "settings": {
+    "n_predict": 128,
+    "temperature": 0.0,
+    "seed": 42,
+    "cache_prompt": false,
+    "context": 1024,
+    "threads": 8,
+    "thinking": "off"
+  },
+  "prompts": [
+    "p1_qa_capital",
+    "p2_qa_independence",
+    "p3_summary",
+    "p4_instructions_list",
+    "p5_instructions_length"
+  ],
+  "runs": "1 warm-up + 3 measured per prompt",
+  "load_s": 16.31,
+  "load_kind": "cached unless stated otherwise (GGUF read earlier in the session)",
+  "peak_rss_server_bytes": 13996642304,
+  "memory_method": "psutil RSS of llama-server sampled every 10 ms during all runs (mmapped weights included)",
+  "median_tokens_per_s": 3.635,
+  "median_prompt_eval_ms_per_token": 62.86,
+  "median_wall_s_per_prompt": {
+    "p1_qa_capital": 5.846,
+    "p2_qa_independence": 7.968,
+    "p3_summary": 36.787,
+    "p4_instructions_list": 40.316,
+    "p5_instructions_length": 38.643
+  },
+  "token_counting": "Prompt tokens and generated tokens as counted by llama.cpp with the model's own tokenizer (the GGUF vocabulary), chat template included in the prompt count; the end-of-turn token is not counted as generated."
+}
