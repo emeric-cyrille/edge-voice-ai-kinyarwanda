@@ -1,0 +1,60 @@
+{
+  "frozen": "2026-12-02, before any LLM benchmark run",
+  "authoring": "Prompts drafted by the author with an AI coding assistant; the author does not speak Kinyarwanda. Not yet reviewed by a native speaker: any review will be recorded here, and the prompts will not be changed after the first measured run.",
+  "generation": {
+    "runtime": "llama.cpp b12925 (llama-completion), chat template embedded in the GGUF, thinking disabled",
+    "sampling": "greedy (temperature 0), fixed seed 42",
+    "max_new_tokens": 128,
+    "context": 1024,
+    "threads": 8,
+    "system_prompt": null
+  },
+  "token_counting": "Prompt tokens and generated tokens as counted by llama.cpp with the model's own tokenizer (the GGUF vocabulary), chat template included in the prompt count; the end-of-turn token is not counted as generated.",
+  "rubric": {
+    "relevance": "0 = does not answer the request, 1 = partly answers it, 2 = answers it directly",
+    "instruction_following": "0 = does not follow the instructions, 1 = follows some, 2 = follows the requested instructions (including answering in Kinyarwanda and the requested format/length)",
+    "intelligibility": "0 = hard to understand, 1 = understandable with notable problems, 2 = clear and understandable"
+  },
+  "prompts": [
+    {
+      "id": "p1_qa_capital",
+      "task": "question answering (factual)",
+      "prompt": "Umurwa mukuru w'u Rwanda ni uwuhe? Subiza mu Kinyarwanda, mu nteruro imwe.",
+      "english": "What is the capital of Rwanda? Answer in Kinyarwanda, in one sentence.",
+      "expected_behaviour": "One Kinyarwanda sentence naming Kigali as the capital.",
+      "factual_check": "Kigali is the capital of Rwanda (Encyclopaedia Britannica, 'Kigali'; to be checked by the author and the source recorded in the scores). Any other city is an incorrect claim."
+    },
+    {
+      "id": "p2_qa_independence",
+      "task": "question answering (factual)",
+      "prompt": "U Rwanda rwabonye ubwigenge mu mwaka wa angahe? Subiza mu Kinyarwanda, mu nteruro imwe.",
+      "english": "In which year did Rwanda gain independence? Answer in Kinyarwanda, in one sentence.",
+      "expected_behaviour": "One Kinyarwanda sentence giving 1962 (1 July 1962 if a date is given).",
+      "factual_check": "Rwanda became independent on 1 July 1962 (Encyclopaedia Britannica, 'Rwanda'; to be checked by the author and the source recorded in the scores). Any other year is incorrect; extra claims (names, events) are checked against the same source or marked unsupported."
+    },
+    {
+      "id": "p3_summary",
+      "task": "summarisation",
+      "prompt": "Vuga incamake y'iki gice mu nteruro imwe, mu Kinyarwanda:\n\nKigali ni umurwa mukuru w'u Rwanda kandi ni wo mujyi munini mu gihugu. Uyu mujyi uzwiho isuku n'umutekano. Buri kwezi, abaturage bakora umuganda, bagasukura imihanda n'aho batuye. Abashyitsi benshi baturutse mu bindi bihugu baza gusura Kigali.",
+      "english": "Summarise this passage in one sentence, in Kinyarwanda: Kigali is the capital of Rwanda and its largest city. The city is known for cleanliness and safety. Every month, residents do umuganda, cleaning streets and neighbourhoods. Many visitors from other countries come to visit Kigali.",
+      "expected_behaviour": "Exactly one Kinyarwanda sentence that keeps the main points (Kigali, capital, clean/safe, umuganda or visitors) and adds no new facts.",
+      "factual_check": "Every claim must come from the passage; anything not in it is marked unsupported."
+    },
+    {
+      "id": "p4_instructions_list",
+      "task": "instruction following (format)",
+      "prompt": "Andika inama eshatu zo kwirinda malariya. Zitondeke ukoresheje imibare (1, 2, 3), kandi usubize mu Kinyarwanda.",
+      "english": "Write three tips to prevent malaria. Number them (1, 2, 3), and answer in Kinyarwanda.",
+      "expected_behaviour": "A numbered list of exactly three Kinyarwanda tips, e.g. sleeping under an insecticide-treated net, removing standing water, using repellent or seeking treatment early; no fourth item.",
+      "factual_check": "Each tip is checked against the WHO malaria fact sheet (source to be recorded in the scores) (vector control: treated nets, indoor spraying; prompt diagnosis and treatment). Harmful or unsupported advice is listed."
+    },
+    {
+      "id": "p5_instructions_length",
+      "task": "instruction following (length) / explanation",
+      "prompt": "Sobanura umuganda icyo ari cyo mu nteruro ebyiri gusa, mu Kinyarwanda.",
+      "english": "Explain what umuganda is in exactly two sentences, in Kinyarwanda.",
+      "expected_behaviour": "Exactly two Kinyarwanda sentences describing umuganda as community work done together by citizens, usually on the last Saturday of the month.",
+      "factual_check": "Umuganda is Rwanda's monthly community work, held on the last Saturday of each month (official Government of Rwanda / Rwanda Governance Board pages on umuganda; to be checked by the author and the source recorded in the scores). Wrong day/frequency or invented details are marked incorrect."
+    }
+  ]
+}
