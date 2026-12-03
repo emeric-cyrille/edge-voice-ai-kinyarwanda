@@ -1,6 +1,6 @@
 import pytest
 
-from edgevoice.metrics import edit_counts, global_wer, median_of_runs, normalize, rtf
+from edgevoice.metrics import align, edit_counts, global_wer, median_of_runs, normalize, rtf
 
 
 def test_normalize_keeps_elision_and_drops_punctuation():
@@ -33,3 +33,11 @@ def test_rtf_and_median():
     assert median_of_runs([9.0, 3.0, 1.0, 2.0]) == 2.0
     with pytest.raises(ValueError):
         median_of_runs([1.0, 2.0])
+
+
+def test_align_matches_edit_counts():
+    ops = align("a b c d", "a x c d e")
+    assert ops == [("ok", "a", "a"), ("sub", "b", "x"), ("ok", "c", "c"), ("ok", "d", "d"), ("ins", "", "e")]
+    assert align("A, b c", "a c") == [("ok", "a", "a"), ("del", "b", ""), ("ok", "c", "c")]
+    errors = sum(op != "ok" for op, _, _ in align("x y z w", "y q w w"))
+    assert errors == edit_counts("x y z w", "y q w w").errors

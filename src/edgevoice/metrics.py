@@ -66,6 +66,30 @@ def edit_counts(reference: str, hypothesis: str) -> EditCounts:
     return EditCounts(subs, dels, ins, len(ref))
 
 
+def align(reference: str, hypothesis: str) -> list[tuple[str, str, str]]:
+    """Word alignment on normalised text, for display: (op, ref_word, hyp_word) with op in
+    "ok", "sub", "del" (ref_word missing from the hypothesis), "ins" (extra hyp_word)."""
+    ref = normalize(reference).split()
+    hyp = normalize(hypothesis).split()
+    cost = [[i + j if i * j == 0 else 0 for j in range(len(hyp) + 1)] for i in range(len(ref) + 1)]
+    for i in range(1, len(ref) + 1):
+        for j in range(1, len(hyp) + 1):
+            same = ref[i - 1] == hyp[j - 1]
+            cost[i][j] = min(cost[i - 1][j - 1] + (0 if same else 1), cost[i - 1][j] + 1, cost[i][j - 1] + 1)
+    ops, i, j = [], len(ref), len(hyp)
+    while i or j:
+        if i and j and cost[i][j] == cost[i - 1][j - 1] + (ref[i - 1] != hyp[j - 1]):
+            ops.append(("ok" if ref[i - 1] == hyp[j - 1] else "sub", ref[i - 1], hyp[j - 1]))
+            i, j = i - 1, j - 1
+        elif i and cost[i][j] == cost[i - 1][j] + 1:
+            ops.append(("del", ref[i - 1], ""))
+            i -= 1
+        else:
+            ops.append(("ins", "", hyp[j - 1]))
+            j -= 1
+    return ops[::-1]
+
+
 def global_wer(pairs: list[tuple[str, str]]) -> float:
     """pairs = [(reference, hypothesis), ...]."""
     counts = [edit_counts(r, h) for r, h in pairs]

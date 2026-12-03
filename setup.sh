@@ -14,6 +14,8 @@ PY=${PY:-python3.12}
 # does not use it for inference, so pip's "datasets requires pyarrow>=21" warning is harmless.
 .venv/bin/pip install --retries 10 --timeout 60 --only-binary=pyarrow "pyarrow==20.0.0"
 # torch.nn.attention (torch >= 2.3) is provided by src/edgevoice/torch_compat.py at runtime.
+# Local web app (app.py): FastAPI + uvicorn only; the page in web/ has no build step and no CDN.
+.venv/bin/pip install --retries 10 --timeout 60 "fastapi==0.115.12" "uvicorn==0.34.0"
 
 # Second venv for llama.cpp's convert_hf_to_gguf.py. Deviations from its requirements file:
 # torch 2.2.2 instead of 2.11 (no newer Intel Mac wheel), numpy 1.x, and gguf-py is not installed

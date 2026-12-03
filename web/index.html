@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ijwi · Offline Voice Assistant</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f766e'/%3E%3Cpath d='M8 13v6M12 9v14M16 6v20M20 10v12M24 14v4' stroke='%23fde68a' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="9"/>
+        <path d="M8 13v6M12 9v14M16 6v20M20 10v12M24 14v4"/>
+      </svg>
+      <div>
+        <h1>Ijwi</h1>
+        <p>Kinyarwanda voice assistant · speech → ASR → LLM, entirely on this laptop</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="pill" title="Server bound to 127.0.0.1, no external requests"><span class="dot"></span>Offline · local only</span>
+      <button id="theme" class="icon-btn" type="button" aria-label="Toggle dark mode">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <section class="models" id="models" aria-label="Loaded models">
+    <div class="model skeleton"></div><div class="model skeleton"></div>
+  </section>
+
+  <main class="grid">
+    <section class="panel" aria-labelledby="input-title">
+      <div class="panel-head"><h2 id="input-title"><span class="num">1</span>Speak or choose audio</h2></div>
+
+      <div class="tabs" role="tablist">
+        <button role="tab" class="tab" data-tab="record" aria-selected="true">Record</button>
+        <button role="tab" class="tab" data-tab="upload" aria-selected="false">Upload</button>
+        <button role="tab" class="tab" data-tab="clips" aria-selected="false">Eval clips</button>
+      </div>
+
+      <div class="pane" data-pane="record">
+        <div class="recorder">
+          <button id="mic" class="mic" type="button" aria-label="Start recording">
+            <svg class="i-mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+            <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>
+          </button>
+          <canvas id="level" aria-hidden="true"></canvas>
+          <div class="rec-meta"><span id="rec-time">0:00</span><span id="rec-hint">Tap to record · max 60 s</span></div>
+        </div>
+      </div>
+
+      <div class="pane" data-pane="upload" hidden>
+        <label class="drop" id="drop">
+          <input type="file" id="file" accept="audio/*,.wav,.mp3,.ogg,.flac,.webm,.m4a">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          <strong>Drop an audio file or browse</strong>
+          <small>WAV, MP3, OGG, FLAC, WEBM, M4A · 0.3 to 60 s</small>
+        </label>
+      </div>
+
+      <div class="pane" data-pane="clips" hidden>
+        <ul id="clips" class="clips"></ul>
+        <p class="note">The 10 frozen evaluation clips (FLEURS test split, CC BY 4.0). The reference transcript lets the app show each ASR error.</p>
+      </div>
+
+      <div class="selected" id="selected" hidden>
+        <div class="sel-head">
+          <span id="sel-label"></span>
+          <button id="clear" class="link" type="button">Clear</button>
+        </div>
+        <audio id="player" controls preload="metadata"></audio>
+        <p id="sel-ref" class="ref" hidden></p>
+      </div>
+      <p id="input-error" class="alert" hidden></p>
+
+      <details class="demo">
+        <summary>Error-propagation demo</summary>
+        <p>Replaces the transcript before it reaches the LLM, to show how a recognition error changes the answer. The log marks these runs; they are never used as measurements.</p>
+        <label class="check"><input type="checkbox" id="perturb"> Replace the transcript</label>
+        <textarea id="perturb-text" rows="2" placeholder="Transcript sent to the LLM instead"></textarea>
+      </details>
+
+      <div class="actions">
+        <button id="run" class="btn primary" type="button" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14l12-7z"/></svg>Run
+        </button>
+        <button id="cancel" class="btn danger" type="button" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Cancel
+        </button>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="out-title" aria-live="polite">
+      <div class="panel-head">
+        <h2 id="out-title"><span class="num">2</span>Result</h2>
+        <span id="status" class="status">Waiting for audio</span>
+      </div>
+
+      <ol class="steps">
+        <li data-step="check"><span class="ic"></span><span class="lbl">Audio check</span><span class="t"></span></li>
+        <li data-step="asr"><span class="ic"></span><span class="lbl">Transcription</span><span class="t"></span></li>
+        <li data-step="llm"><span class="ic"></span><span class="lbl">Answer</span><span class="t"></span></li>
+      </ol>
+
+      <p id="error" class="alert" hidden></p>
+
+      <article class="card">
+        <div class="card-head"><h3>Transcript</h3><span class="badge" id="wer-badge" hidden></span></div>
+        <p id="transcript" class="text empty">The recognised words will appear here.</p>
+        <div id="replaced" class="replaced" hidden></div>
+        <div id="diff" class="diff" hidden>
+          <div class="diff-head">Against the reference
+            <span class="legend"><del>missing</del><ins>inserted</ins><span class="sub"><del>ref</del><ins>heard</ins></span></span>
+          </div>
+          <p id="diff-text"></p>
+        </div>
+      </article>
+
+      <article class="card answer">
+        <div class="card-head"><h3>Answer</h3><span class="badge" id="tok-badge" hidden></span></div>
+        <p id="answer" class="text empty">The model's answer will stream here.</p>
+      </article>
+
+      <dl class="metrics" id="metrics">
+        <div><dt>Total time</dt><dd data-m="total_s">—</dd></div>
+        <div><dt>ASR</dt><dd data-m="asr_s">—</dd></div>
+        <div><dt>LLM</dt><dd data-m="llm_s">—</dd></div>
+        <div><dt>Speed</dt><dd data-m="tokens_per_s">—</dd></div>
+        <div><dt>Peak RAM · app</dt><dd data-m="peak_rss_app_gb">—</dd></div>
+        <div><dt>Peak RAM · LLM</dt><dd data-m="peak_rss_llm_server_gb">—</dd></div>
+      </dl>
+    </section>
+  </main>
+
+  <section class="panel history" aria-labelledby="hist-title">
+    <div class="panel-head">
+      <h2 id="hist-title">Session log</h2>
+      <span class="note mono">results/app_interactions.jsonl</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Time</th><th>Input</th><th>Status</th><th class="r">Audio</th><th class="r">ASR</th><th class="r">LLM</th><th class="r">Total</th><th class="r">tok/s</th><th class="r">Peak RAM app / LLM</th></tr></thead>
+        <tbody id="history"><tr><td colspan="9" class="empty">No interactions yet.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>Peak RAM: resident memory sampled every 10 ms during the interaction (memory-mapped model weights included). Times are wall-clock on this machine.</footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -16,6 +16,10 @@ from edgevoice.audio import SAMPLE_RATE, AudioError, check_not_silent, load_audi
 LLM_INSTRUCTION = "Subiza mu Kinyarwanda, mu magambo make:"
 
 
+def llm_input(transcript: str) -> str:
+    return f"{transcript}\n\n{LLM_INSTRUCTION}"
+
+
 @dataclass
 class Result:
     transcript: str = ""
@@ -43,7 +47,7 @@ class Pipeline:
         return text
 
     def answer(self, transcript: str):
-        return self.llm.complete(f"{transcript}\n\n{LLM_INSTRUCTION}")
+        return self.llm.complete(llm_input(transcript))
 
     def run(self, audio_path: str | Path, transcript_override: str | None = None) -> Result:
         """Full interaction. `transcript_override` replaces the ASR output (used only for the

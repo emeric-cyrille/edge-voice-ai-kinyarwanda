@@ -1,118 +1,154 @@
 """Offline Kinyarwanda voice assistant: speech -> local ASR -> local LLM -> text answer.
 
-Run:  .venv/bin/python app.py [--llm q4_0|bf16]   then open http://127.0.0.1:7860
-Everything runs on this machine: Gradio on 127.0.0.1 (no share link, analytics off), NeMo ASR
-in this process, llama.cpp `llama-server` as a child process on 127.0.0.1. Both models stay
-loaded for the whole session. Each interaction is appended to results/app_interactions.jsonl.
+Run:  .venv/bin/python app.py [--llm q4_0|bf16] [--port 7860]   then open http://127.0.0.1:7860
+
+Everything runs on this machine. A FastAPI server on 127.0.0.1 serves a static web page (web/,
+no build step, no CDN, no web fonts) and a small JSON API. NeMo ASR runs in this process and
+llama.cpp `llama-server` runs as a child process on 127.0.0.1. Both models are loaded once at
+startup and stay loaded. Each interaction is appended to results/app_interactions.jsonl.
+
+API
+  GET  /api/info                  models, load times
+  GET  /api/samples               the 10 frozen evaluation clips (with reference transcripts)
+  GET  /api/samples/{id}/audio    one clip (WAV)
+  POST /api/run                   body = audio bytes (or ?sample=rw_02); streams NDJSON events
+                                  (see edgevoice.interaction); ?override= replaces the transcript
+                                  for the labelled error-propagation demo
+  POST /api/cancel                cancels the running interaction (closing the stream does too)
+  GET  /api/history               last logged interactions
 """
 from __future__ import annotations
 
 import argparse
+import asyncio
+import csv
 import json
 import os
+import queue
+import shutil
+import signal
 import sys
-import time
-from datetime import datetime
+import tempfile
+import threading
 from pathlib import Path
 
-os.environ["GRADIO_ANALYTICS_ENABLED"] = "False"
 os.environ["HF_HUB_OFFLINE"] = "1"
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
-import gradio as gr  # noqa: E402
+from fastapi import FastAPI, HTTPException, Request  # noqa: E402
+from fastapi.responses import FileResponse, StreamingResponse  # noqa: E402
+from fastapi.staticfiles import StaticFiles  # noqa: E402
 
-from edgevoice.asr import NemoASR  # noqa: E402
-from edgevoice.audio import AudioError  # noqa: E402
-from edgevoice.llm import LlamaServer, LLMError  # noqa: E402
-from edgevoice.memory import PeakRSS  # noqa: E402
-from edgevoice.pipeline import LLM_INSTRUCTION, Pipeline  # noqa: E402
+from edgevoice.interaction import run_interaction  # noqa: E402
+from edgevoice.pipeline import Pipeline  # noqa: E402
 
-LOG = ROOT / "results/app_interactions.jsonl"
-GB = 1024 ** 3
+WEB = ROOT / "web"
+DATA = ROOT / "data/asr"
+MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 
 
-def build(pipeline: Pipeline, llm_name: str, startup: dict) -> gr.Blocks:
-    def process(audio_path, perturb, perturb_text):
-        record = {"time": datetime.now().isoformat(timespec="seconds"), "llm": llm_name,
-                  "audio": Path(audio_path).name if audio_path else None}
-        t0 = time.perf_counter()
-        mem_app, mem_llm = PeakRSS(), PeakRSS(pid=pipeline.llm.pid)
-        mem_app.__enter__(), mem_llm.__enter__()
-        transcript = answer = ""
-        try:
-            if not audio_path:
-                raise AudioError("Record or upload an audio file first.")
-            yield "Checking audio...", "", "", {}
-            wav, audio_s = pipeline.prepare(audio_path)
-            record["audio_s"] = round(audio_s, 2)
+def load_samples() -> dict[str, dict]:
+    with open(DATA / "manifest.csv", encoding="utf-8") as f:
+        return {r["id"]: {"id": r["id"], "duration_s": float(r["duration_s"]), "gender": r["gender"],
+                          "reference": r["reference"], "file": r["file"]} for r in csv.DictReader(f)}
 
-            yield f"Transcribing {audio_s:.1f} s of audio...", "", "", {}
-            t1 = time.perf_counter()
-            asr_text = pipeline.transcribe(wav)
-            record["asr_s"] = round(time.perf_counter() - t1, 3)
-            record["asr_transcript"] = asr_text
-            transcript = asr_text
-            if perturb and perturb_text.strip():
-                transcript = perturb_text.strip()
-                record["perturbed_transcript"] = transcript
-                shown = f"[ASR output] {asr_text}\n[DEMO: transcript replaced by] {transcript}"
-            else:
-                shown = asr_text
 
-            yield "Generating the answer...", shown, "", {}
-            t2 = time.perf_counter()
-            gen = pipeline.llm.stream(f"{transcript}\n\n{LLM_INSTRUCTION}")
+def create_app(pipeline: Pipeline, info: dict, log_path: Path, llm_pid: int | None = None) -> FastAPI:
+    app = FastAPI(title="Offline Kinyarwanda voice assistant", docs_url=None, redoc_url=None)
+    samples = load_samples()
+    busy = threading.Lock()  # one interaction at a time: the models are shared
+    current: dict[str, threading.Event] = {}
+
+    @app.get("/api/info")
+    def get_info():
+        return info
+
+    @app.get("/api/samples")
+    def get_samples():
+        return [{k: v for k, v in s.items() if k != "file"} for s in samples.values()]
+
+    @app.get("/api/samples/{sample_id}/audio")
+    def get_sample_audio(sample_id: str):
+        if sample_id not in samples:
+            raise HTTPException(404, "Unknown clip")
+        return FileResponse(DATA / samples[sample_id]["file"], media_type="audio/wav")
+
+    @app.get("/api/history")
+    def get_history(limit: int = 20):
+        if not log_path.is_file():
+            return []
+        lines = log_path.read_text(encoding="utf-8").splitlines()[-limit:]
+        return [json.loads(line) for line in reversed(lines) if line.strip()]
+
+    @app.post("/api/cancel")
+    def cancel():
+        for event in current.values():
+            event.set()
+        return {"cancelled": bool(current)}
+
+    @app.post("/api/run")
+    async def run(request: Request, sample: str | None = None, override: str | None = None,
+                  filename: str = "recording.wav"):
+        reference = None
+        if sample:
+            if sample not in samples:
+                raise HTTPException(404, "Unknown clip")
+            audio_path, tmp, reference = DATA / samples[sample]["file"], None, samples[sample]["reference"]
+            source = f"clip {sample}"
+        else:
+            body = await request.body()
+            if len(body) > MAX_UPLOAD_BYTES:
+                raise HTTPException(413, "File too large (maximum 20 MB)")
+            # Keep the user's file name (shown in error messages) inside a private temp directory.
+            source = "".join(c if c.isalnum() or c in "._- " else "_" for c in Path(filename).name)[:80] or "audio"
+            tmp = Path(tempfile.mkdtemp())
+            audio_path = tmp / source
+            audio_path.write_bytes(body)
+
+        events: queue.Queue = queue.Queue()
+        stop = threading.Event()
+
+        def work():
+            if busy.locked():
+                events.put({"stage": "queued"})
+            with busy:
+                current["run"] = stop
+                try:
+                    record = run_interaction(pipeline, audio_path, events.put, stop, source=source,
+                                             override=override, reference=reference, llm_pid=llm_pid)
+                    record["llm"] = info.get("llm", {}).get("variant")
+                    log_path.parent.mkdir(exist_ok=True)
+                    with open(log_path, "a", encoding="utf-8") as f:
+                        f.write(json.dumps(record, ensure_ascii=False) + "\n")
+                finally:
+                    current.pop("run", None)
+                    if tmp:
+                        shutil.rmtree(tmp, ignore_errors=True)
+                    events.put(None)
+
+        threading.Thread(target=work, daemon=True).start()
+
+        async def stream():
             try:
                 while True:
-                    answer = next(gen)
-                    yield "Generating the answer...", shown, answer, {}
-            except StopIteration as stop:
-                completion = stop.value
-            record.update(llm_s=round(time.perf_counter() - t2, 3), answer=completion.text,
-                          generated_tokens=completion.generated_tokens,
-                          tokens_per_s=round(completion.tokens_per_s, 2))
-            status = "Done."
-        except (AudioError, LLMError) as e:
-            record["error"] = str(e)
-            status, shown = f"Error: {e}", transcript
-        finally:
-            mem_app.__exit__(), mem_llm.__exit__()
-        record["total_s"] = round(time.perf_counter() - t0, 3)
-        record["peak_rss_app_gb"] = round(mem_app.peak / GB, 2)
-        record["peak_rss_llm_server_gb"] = round(mem_llm.peak / GB, 2)
-        LOG.parent.mkdir(exist_ok=True)
-        with open(LOG, "a", encoding="utf-8") as f:
-            f.write(json.dumps(record, ensure_ascii=False) + "\n")
-        metrics = {k: v for k, v in record.items() if k.endswith(("_s", "_gb", "tokens", "per_s"))}
-        yield status, shown, record.get("answer", ""), metrics
+                    try:
+                        event = await asyncio.to_thread(events.get, True, 0.5)
+                    except queue.Empty:
+                        if await request.is_disconnected():
+                            return
+                        continue
+                    if event is None:
+                        return
+                    yield json.dumps(event, ensure_ascii=False) + "\n"
+            finally:
+                stop.set()  # browser closed the stream (or the run ended): stop the worker
 
-    def cancelled():
-        return "Cancelled. You can submit a new request."
+        return StreamingResponse(stream(), media_type="application/x-ndjson")
 
-    with gr.Blocks(title="Kinyarwanda voice assistant (offline)",
-                   theme=gr.themes.Base(font=["system-ui", "sans-serif"], font_mono=["monospace"])) as demo:
-        gr.Markdown(f"### Offline Kinyarwanda voice assistant\nASR: Mbaza Conformer-CTC (NeMo, FP32) · "
-                    f"LLM: Gemma 4 12B **{llm_name}** (llama.cpp) · models loaded at startup: "
-                    f"ASR {startup['asr_load_s']:.1f} s, LLM {startup['llm_load_s']:.1f} s")
-        with gr.Row():
-            with gr.Column():
-                audio = gr.Audio(sources=["microphone", "upload"], type="filepath", label="Speech (Kinyarwanda)")
-                with gr.Accordion("Error-propagation demo (replaces the ASR output; not a measured result)", open=False):
-                    perturb = gr.Checkbox(label="Replace the transcript before the LLM")
-                    perturb_text = gr.Textbox(label="Transcript sent to the LLM instead")
-                with gr.Row():
-                    run_btn = gr.Button("Run", variant="primary")
-                    cancel_btn = gr.Button("Cancel", variant="stop")
-            with gr.Column():
-                status = gr.Textbox(label="Status", interactive=False)
-                transcript = gr.Textbox(label="Transcript", interactive=False, lines=3)
-                answer = gr.Textbox(label="Answer", interactive=False, lines=8)
-                metrics = gr.JSON(label="This interaction (time, peak memory)")
-        event = run_btn.click(process, [audio, perturb, perturb_text], [status, transcript, answer, metrics])
-        cancel_btn.click(cancelled, None, status, cancels=[event])
-    return demo
+    app.mount("/", StaticFiles(directory=WEB, html=True), name="web")
+    return app
 
 
 def main() -> None:
@@ -121,15 +157,29 @@ def main() -> None:
     ap.add_argument("--port", type=int, default=7860)
     args = ap.parse_args()
 
+    import uvicorn
+
+    from edgevoice.asr import NemoASR
+    from edgevoice.llm import LlamaServer
+
+    # SIGTERM (kill, closing the terminal) must also run the `finally` below, or llama-server
+    # would keep running with the model in memory.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     print("Loading ASR...", flush=True)
     asr = NemoASR()
     print(f"Loading LLM ({args.llm})...", flush=True)
     llm = LlamaServer(args.llm, log_path=ROOT / "results/app_llm_server.log")
-    startup = {"asr_load_s": asr.load_seconds, "llm_load_s": llm.load_seconds}
+    info = {
+        "asr": {"name": "Mbaza Conformer-CTC (Afrivoice 660 h)", "runtime": "NeMo 2.4.1, PyTorch CPU",
+                "precision": "FP32", "load_s": round(asr.load_seconds, 2)},
+        "llm": {"name": "Gemma 4 12B instruct", "runtime": "llama.cpp b12925, CPU", "variant": args.llm,
+                "precision": args.llm.upper(), "file_gb": round(llm.model_path.stat().st_size / 1e9, 2),
+                "load_s": round(llm.load_seconds, 2)},
+    }
     try:
-        demo = build(Pipeline(asr, llm), args.llm, startup)
-        demo.queue(default_concurrency_limit=1).launch(server_name="127.0.0.1", server_port=args.port,
-                                                       share=False, inbrowser=False)
+        app = create_app(Pipeline(asr, llm), info, ROOT / "results/app_interactions.jsonl", llm_pid=llm.pid)
+        print(f"Ready: http://127.0.0.1:{args.port}", flush=True)
+        uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
     finally:
         llm.close()
 
