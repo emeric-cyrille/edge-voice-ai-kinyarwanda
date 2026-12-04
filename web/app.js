@@ -151,14 +151,14 @@ async function startRecording() {
   rec.media.start();
   rec.start = performance.now();
   $(".recorder").classList.add("recording");
-  $("#rec").textContent = "Stop recording";
+  $("#rec").setAttribute("aria-label", "Stop recording");
   const tick = () => {
     analyser.getFloatTimeDomainData(buf);
     let sum = 0;
     for (const v of buf) sum += v * v;
     $("#meter").style.width = `${Math.min(100, Math.sqrt(sum / buf.length) * 600)}%`;
     const s = (performance.now() - rec.start) / 1000;
-    $("#rec-time").textContent = clock(s);
+    $("#rec-time").textContent = `Recording · ${clock(s)}`;
     if (s >= MAX_REC_S) return stopRecording();
     rec.raf = requestAnimationFrame(tick);
   };
@@ -171,7 +171,8 @@ function stopRecording() {
   rec.stream?.getTracks().forEach((t) => t.stop());
   rec.ctx?.close();
   $(".recorder").classList.remove("recording");
-  $("#rec").textContent = "Start recording";
+  $("#rec").setAttribute("aria-label", "Start recording");
+  $("#rec-time").textContent = "Tap to record again";
   $("#meter").style.width = "0";
 }
 

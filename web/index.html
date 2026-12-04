@@ -36,10 +36,15 @@
 
         <div class="pane" data-pane="record">
           <div class="recorder">
-            <button id="rec" class="btn btn-outline" type="button">Start recording</button>
-            <span id="rec-time" class="rec-time">0:00</span>
+            <button id="rec" class="mic" type="button" aria-label="Start recording">
+              <svg class="i-mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+              <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5"/></svg>
+            </button>
             <div class="meter" aria-hidden="true"><span id="meter"></span></div>
-            <button class="info" type="button" data-tip="Up to 60 seconds. The recording is converted to 16 kHz mono WAV in the browser.">i</button>
+            <div class="rec-hint">
+              <span id="rec-time" class="rec-time">Tap to record</span>
+              <button class="info" type="button" data-tip="Up to 60 seconds. The recording is converted to 16 kHz mono WAV in the browser.">i</button>
+            </div>
           </div>
         </div>
 

@@ -179,11 +179,30 @@ select:focus, textarea:focus { outline: none; border-color: var(--accent); box-s
 .actions .btn { flex: 1; }
 
 /* Recorder */
-.recorder { display: flex; align-items: center; gap: 12px; min-height: 38px; }
-.rec-time { font-size: 13px; font-weight: 500; color: var(--text-strong); font-variant-numeric: tabular-nums; min-width: 34px; }
-.meter { flex: 1; height: 4px; border-radius: 2px; background: var(--surface-muted); overflow: hidden; }
-.meter span { display: block; height: 100%; width: 0; background: var(--accent); transition: width 80ms linear; }
-.recording #rec { border-color: var(--error); color: var(--error); }
+.recorder { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 8px 0 4px; }
+.mic {
+  position: relative; width: 64px; height: 64px; border-radius: 50%; border: 0; cursor: pointer;
+  display: grid; place-items: center; background: var(--accent); color: var(--on-accent);
+  transition: background .15s;
+}
+.mic:hover:not(:disabled) { background: var(--accent-hover); }
+.mic:disabled { opacity: .5; cursor: not-allowed; }
+.mic svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mic .i-stop { display: none; fill: currentColor; stroke: none; width: 22px; height: 22px; }
+.recording .mic { background: var(--error); color: #FFFFFF; }
+.recording .mic .i-mic { display: none; }
+.recording .mic .i-stop { display: block; }
+.recording .mic::after {
+  content: ""; position: absolute; inset: -6px; border-radius: 50%;
+  border: 2px solid var(--error); opacity: 0; animation: ring 1.6s ease-out infinite;
+}
+@keyframes ring { from { opacity: .6; transform: scale(.94); } to { opacity: 0; transform: scale(1.2); } }
+.meter { width: 160px; height: 4px; border-radius: 2px; background: var(--surface-muted); overflow: hidden; }
+.meter span { display: block; height: 100%; width: 0; background: var(--error); transition: width 80ms linear; }
+.recorder:not(.recording) .meter { visibility: hidden; }
+.rec-hint { display: flex; align-items: center; gap: 6px; }
+.rec-time { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.recording .rec-time { font-size: 13px; font-weight: 500; color: var(--error); }
 
 /* Upload */
 .drop {
@@ -288,5 +307,3 @@ select:focus, textarea:focus { outline: none; border-color: var(--accent); box-s
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* Timer and level bar only while recording */
-.recorder:not(.recording) .rec-time, .recorder:not(.recording) .meter { visibility: hidden; }
