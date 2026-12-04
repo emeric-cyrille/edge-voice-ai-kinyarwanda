@@ -19,7 +19,6 @@ from typing import Callable
 from edgevoice.audio import AudioError
 from edgevoice.llm import LLMError
 from edgevoice.memory import PeakRSS
-from edgevoice.metrics import align, edit_counts
 from edgevoice.pipeline import Pipeline, llm_input
 
 GB = 1024 ** 3
@@ -30,8 +29,7 @@ class Cancelled(Exception):
 
 
 def run_interaction(pipeline: Pipeline, audio_path: str | Path, emit: Callable[[dict], None],
-                    cancel: threading.Event, *, source: str = "upload", override: str | None = None,
-                    reference: str | None = None, llm_pid: int | None = None,
+                    cancel: threading.Event, *, source: str = "upload", llm_pid: int | None = None,
                     llm_options: dict | None = None) -> dict:
     """Run one interaction and return the record that the app logs. Never raises for user errors."""
     record = {"time": datetime.now().isoformat(timespec="seconds"), "source": source}
@@ -58,23 +56,12 @@ def run_interaction(pipeline: Pipeline, audio_path: str | Path, emit: Callable[[
             asr_text = pipeline.transcribe(wav)
             timings["asr_s"] = time.perf_counter() - t
             record["asr_transcript"] = asr_text
-            event = {"stage": "transcript", "asr_text": asr_text, "asr_s": round(timings["asr_s"], 3)}
-            if reference:
-                counts = edit_counts(reference, asr_text)
-                record["clip_wer"] = round(counts.errors / counts.ref_words, 4)
-                event.update(reference=reference, alignment=align(reference, asr_text),
-                             clip_errors=counts.errors, ref_words=counts.ref_words)
-            transcript = asr_text
-            if override and override.strip():
-                transcript = override.strip()
-                record["perturbed_transcript"] = transcript
-                event["replaced_by"] = transcript
-            emit(event)
+            emit({"stage": "transcript", "asr_text": asr_text, "asr_s": round(timings["asr_s"], 3)})
             check_cancel()
 
             emit({"stage": "llm"})
             t = time.perf_counter()
-            stream = pipeline.llm.stream(llm_input(transcript), **(llm_options or {}))
+            stream = pipeline.llm.stream(llm_input(asr_text), **(llm_options or {}))
             try:
                 while True:
                     check_cancel()

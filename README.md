@@ -22,6 +22,24 @@ Model weights are not stored in this repository. `setup.sh` downloads them into 
 Tested on: MacBook Pro, Intel Core i9-9880H (8 cores), 32 GB RAM, macOS 26, CPU only, Python 3.12.
 The last PyTorch release for Intel Macs is 2.2.2, so NeMo is pinned to 2.4.1.
 
+## Web app
+
+```bash
+.venv/bin/python app.py    # then open http://127.0.0.1:7860 (add --llm bf16 for the baseline)
+```
+
+The partner logos are not stored in this repository (third-party trademarks). Download them once:
+
+```bash
+mkdir -p web/brand
+curl -L --retry 5 -o web/brand/digital-umuganda.svg https://digitalumuganda.com/logo.svg
+curl -L --retry 5 -o web/brand/digital-umuganda-white.svg https://digitalumuganda.com/logo_white.svg
+curl -L --retry 5 -o web/brand/indabax-cameroon-light.png https://www.indabaxcameroon.org/brand/logo-on-light.png
+curl -L --retry 5 -o web/brand/indabax-cameroon-dark.png https://www.indabaxcameroon.org/brand/logo-on-dark.png
+```
+
+Without them, the page shows the organisations' names instead.
+
 ## Layout
 
 ```

@@ -103,22 +103,6 @@ def test_llm_failure_keeps_the_transcript(speech):
     assert record["asr_transcript"] == "umurwa mukuru ni uwuhe"
 
 
-def test_reference_gives_alignment_and_clip_wer(speech):
-    record, events = run(Pipeline(FakeASR("umurwa mukuru ni uwuhe"), FakeStreamLLM()), speech,
-                         reference="Umurwa mukuru w'u Rwanda ni uwuhe?")
-    tr = next(e for e in events if e["stage"] == "transcript")
-    assert tr["clip_errors"] == 2 and tr["ref_words"] == 6 and record["clip_wer"] == 0.3333
-    assert [op for op, _, _ in tr["alignment"]] == ["ok", "ok", "del", "del", "ok", "ok"]
-
-
-def test_override_reaches_the_llm_and_is_logged(speech):
-    llm = FakeStreamLLM()
-    record, events = run(Pipeline(FakeASR(), llm), speech, override="umurwa mukuru wa Kenya ni uwuhe")
-    assert '"umurwa mukuru wa Kenya ni uwuhe"' in llm.prompts[0]
-    assert record["perturbed_transcript"] == "umurwa mukuru wa Kenya ni uwuhe"
-    assert record["asr_transcript"] == "umurwa mukuru ni uwuhe"
-
-
 def test_app_generation_options_reach_the_llm(speech):
     llm = FakeStreamLLM()
     run(Pipeline(FakeASR(), llm), speech, llm_options={"n_predict": -1, "temperature": 1.0})

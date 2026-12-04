@@ -9,11 +9,8 @@ startup and stay loaded. Each interaction is appended to results/app_interaction
 
 API
   GET  /api/info                  models, load times
-  GET  /api/samples               the 10 frozen evaluation clips (with reference transcripts)
-  GET  /api/samples/{id}/audio    one clip (WAV)
-  POST /api/run                   body = audio bytes (or ?sample=rw_02); streams NDJSON events
-                                  (see edgevoice.interaction); ?override= replaces the transcript
-                                  for the labelled error-propagation demo
+  POST /api/run                   body = audio bytes (?filename= for error messages); streams
+                                  NDJSON events (see edgevoice.interaction)
   POST /api/cancel                cancels the running interaction (closing the stream does too)
   GET  /api/history               last logged interactions
 """
@@ -21,7 +18,6 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import csv
 import json
 import os
 import queue
@@ -38,43 +34,25 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from fastapi import FastAPI, HTTPException, Request  # noqa: E402
-from fastapi.responses import FileResponse, StreamingResponse  # noqa: E402
+from fastapi.responses import StreamingResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 
 from edgevoice.interaction import run_interaction  # noqa: E402
 from edgevoice.pipeline import Pipeline  # noqa: E402
 
 WEB = ROOT / "web"
-DATA = ROOT / "data/asr"
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
-
-
-def load_samples() -> dict[str, dict]:
-    with open(DATA / "manifest.csv", encoding="utf-8") as f:
-        return {r["id"]: {"id": r["id"], "duration_s": float(r["duration_s"]), "gender": r["gender"],
-                          "reference": r["reference"], "file": r["file"]} for r in csv.DictReader(f)}
 
 
 def create_app(pipeline: Pipeline, info: dict, log_path: Path, llm_pid: int | None = None,
                llm_options: dict | None = None) -> FastAPI:
     app = FastAPI(title="Offline Kinyarwanda voice assistant", docs_url=None, redoc_url=None)
-    samples = load_samples()
     busy = threading.Lock()  # one interaction at a time: the models are shared
     current: dict[str, threading.Event] = {}
 
     @app.get("/api/info")
     def get_info():
         return info
-
-    @app.get("/api/samples")
-    def get_samples():
-        return [{k: v for k, v in s.items() if k != "file"} for s in samples.values()]
-
-    @app.get("/api/samples/{sample_id}/audio")
-    def get_sample_audio(sample_id: str):
-        if sample_id not in samples:
-            raise HTTPException(404, "Unknown clip")
-        return FileResponse(DATA / samples[sample_id]["file"], media_type="audio/wav")
 
     @app.get("/api/history")
     def get_history(limit: int = 20):
@@ -90,23 +68,15 @@ def create_app(pipeline: Pipeline, info: dict, log_path: Path, llm_pid: int | No
         return {"cancelled": bool(current)}
 
     @app.post("/api/run")
-    async def run(request: Request, sample: str | None = None, override: str | None = None,
-                  filename: str = "recording.wav"):
-        reference = None
-        if sample:
-            if sample not in samples:
-                raise HTTPException(404, "Unknown clip")
-            audio_path, tmp, reference = DATA / samples[sample]["file"], None, samples[sample]["reference"]
-            source = f"clip {sample}"
-        else:
-            body = await request.body()
-            if len(body) > MAX_UPLOAD_BYTES:
-                raise HTTPException(413, "File too large (maximum 20 MB)")
-            # Keep the user's file name (shown in error messages) inside a private temp directory.
-            source = "".join(c if c.isalnum() or c in "._- " else "_" for c in Path(filename).name)[:80] or "audio"
-            tmp = Path(tempfile.mkdtemp())
-            audio_path = tmp / source
-            audio_path.write_bytes(body)
+    async def run(request: Request, filename: str = "recording.wav"):
+        body = await request.body()
+        if len(body) > MAX_UPLOAD_BYTES:
+            raise HTTPException(413, "File too large (maximum 20 MB)")
+        # Keep the user's file name (shown in error messages) inside a private temp directory.
+        source = "".join(c if c.isalnum() or c in "._- " else "_" for c in Path(filename).name)[:80] or "audio"
+        tmp = Path(tempfile.mkdtemp())
+        audio_path = tmp / source
+        audio_path.write_bytes(body)
 
         events: queue.Queue = queue.Queue()
         stop = threading.Event()
@@ -118,16 +88,14 @@ def create_app(pipeline: Pipeline, info: dict, log_path: Path, llm_pid: int | No
                 current["run"] = stop
                 try:
                     record = run_interaction(pipeline, audio_path, events.put, stop, source=source,
-                                             override=override, reference=reference, llm_pid=llm_pid,
-                                             llm_options=llm_options)
+                                             llm_pid=llm_pid, llm_options=llm_options)
                     record["llm"] = info.get("llm", {}).get("variant")
                     log_path.parent.mkdir(exist_ok=True)
                     with open(log_path, "a", encoding="utf-8") as f:
                         f.write(json.dumps(record, ensure_ascii=False) + "\n")
                 finally:
                     current.pop("run", None)
-                    if tmp:
-                        shutil.rmtree(tmp, ignore_errors=True)
+                    shutil.rmtree(tmp, ignore_errors=True)
                     events.put(None)
 
         threading.Thread(target=work, daemon=True).start()

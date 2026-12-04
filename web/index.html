@@ -15,9 +15,23 @@
         <span>Ijwi</span>
         <button class="info" type="button" data-tip="Kinyarwanda voice assistant. Speech is transcribed and answered by two models running on this computer; nothing is sent over the network.">i</button>
       </div>
-      <button id="theme" class="icon-btn" type="button" aria-label="Switch light or dark theme">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>
-      </button>
+      <div class="topbar-end">
+        <div class="partners" aria-label="Partners">
+          <span class="partner">
+            <img class="logo-light" src="brand/digital-umuganda.svg" alt="Digital Umuganda" onerror="this.parentElement.classList.add('no-logo')">
+            <img class="logo-dark" src="brand/digital-umuganda-white.svg" alt="Digital Umuganda" onerror="this.parentElement.classList.add('no-logo')">
+            <span class="partner-name">Digital Umuganda</span>
+          </span>
+          <span class="partner">
+            <img class="logo-light" src="brand/indabax-cameroon-light.png" alt="Deep Learning IndabaX Cameroon" onerror="this.parentElement.classList.add('no-logo')">
+            <img class="logo-dark" src="brand/indabax-cameroon-dark.png" alt="Deep Learning IndabaX Cameroon" onerror="this.parentElement.classList.add('no-logo')">
+            <span class="partner-name">IndabaX Cameroon</span>
+          </span>
+        </div>
+        <button id="theme" class="icon-btn" type="button" aria-label="Switch light or dark theme">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -31,7 +45,6 @@
         <div class="segmented" role="tablist" aria-label="Audio source">
           <button role="tab" class="seg" data-tab="record" aria-selected="true">Record</button>
           <button role="tab" class="seg" data-tab="upload" aria-selected="false">Upload</button>
-          <button role="tab" class="seg" data-tab="clips" aria-selected="false">Test clip</button>
         </div>
 
         <div class="pane" data-pane="record">
@@ -56,15 +69,6 @@
           </label>
         </div>
 
-        <div class="pane" data-pane="clips" hidden>
-          <div class="field">
-            <label for="clip" class="label">Evaluation clip
-              <button class="info" type="button" data-tip="The 10 frozen evaluation clips (FLEURS test set, CC BY 4.0). Their reference transcript is used to show recognition errors.">i</button>
-            </label>
-            <select id="clip"><option value="">Select a clip</option></select>
-          </div>
-        </div>
-
         <div class="selected" id="selected" hidden>
           <div class="selected-head">
             <span id="sel-label" class="meta"></span>
@@ -74,19 +78,6 @@
         </div>
 
         <p id="input-error" class="alert alert-error" role="alert" hidden></p>
-
-        <details class="more">
-          <summary>Replace the transcript (demo)</summary>
-          <div class="more-body">
-            <label class="check"><input type="checkbox" id="perturb"> Send another transcript to the language model</label>
-            <div class="field">
-              <label for="perturb-text" class="label">Transcript sent instead
-                <button class="info" type="button" data-tip="Shows how a recognition error changes the answer. These runs are marked in the log and never used as measurements.">i</button>
-              </label>
-              <textarea id="perturb-text" rows="2"></textarea>
-            </div>
-          </div>
-        </details>
 
         <div class="actions">
           <button id="run" class="btn btn-primary" type="button" disabled>Get answer</button>
@@ -105,7 +96,6 @@
         <div class="block">
           <div class="label">Transcript</div>
           <p id="transcript" class="output empty">No audio processed yet.</p>
-          <p id="replaced" class="alert alert-warn" hidden></p>
         </div>
 
         <div class="block">
@@ -123,14 +113,6 @@
             <div class="fig-value" id="fig-mem">—</div>
           </div>
         </div>
-
-        <details class="more" id="compare" hidden>
-          <summary id="compare-summary">Comparison with the reference</summary>
-          <div class="more-body">
-            <p id="diff" class="diff"></p>
-            <p class="meta legend"><del>missing</del> <ins>added</ins> <span class="sub"><del>expected</del><ins>heard</ins></span></p>
-          </div>
-        </details>
 
         <details class="more" id="details">
           <summary>More details</summary>
@@ -165,6 +147,10 @@
       </details>
     </section>
   </main>
+
+  <footer class="footer">
+    <p>Edge Voice AI · Digital Umuganda × Deep Learning IndabaX Cameroon · Runs offline on this computer</p>
+  </footer>
 
   <div id="tip" class="tooltip" role="tooltip" hidden></div>
   <script src="app.js"></script>

@@ -5,7 +5,7 @@ const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 const MAX_REC_S = 60;
 
-const state = { input: null, running: false, controller: null, clips: {}, t0: 0, timer: null, stage: null };
+const state = { input: null, running: false, controller: null, t0: 0, timer: null, stage: null };
 
 // ---------- formatting ----------
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -94,7 +94,6 @@ function setInput(input) {
   showError($("#input-error"), "");
   $("#selected").hidden = !input;
   $("#run").disabled = !input || state.running;
-  if (!input?.sample) $("#clip").value = "";
   if (!input) { $("#player").removeAttribute("src"); return; }
   $("#sel-label").textContent = input.label;
   $("#player").src = input.url;
@@ -112,22 +111,6 @@ const drop = $("#drop");
 ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
 ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
 drop.addEventListener("drop", (e) => useFile(e.dataTransfer.files[0]));
-
-// ---------- evaluation clips ----------
-async function loadClips() {
-  try {
-    const clips = await (await fetch("/api/samples")).json();
-    for (const c of clips) {
-      state.clips[c.id] = c;
-      $("#clip").insertAdjacentHTML("beforeend", `<option value="${esc(c.id)}">${esc(c.id)} · ${c.duration_s.toFixed(1)} s</option>`);
-    }
-  } catch {}
-}
-$("#clip").addEventListener("change", (e) => {
-  const c = state.clips[e.target.value];
-  if (!c) return setInput(null);
-  setInput({ sample: c.id, url: `/api/samples/${c.id}/audio`, label: `Clip ${c.id} · ${c.duration_s.toFixed(1)} s` });
-});
 
 // ---------- recording ----------
 const rec = { media: null, stream: null, ctx: null, chunks: [], raf: 0, start: 0 };
@@ -225,8 +208,7 @@ function resetResult() {
   showError($("#error"), "");
   setOutput($("#transcript"), "…", "empty");
   setOutput($("#answer"), "—", "empty");
-  $("#replaced").hidden = $("#limit-note").hidden = $("#compare").hidden = true;
-  $("#compare").open = false;
+  $("#limit-note").hidden = true;
   $("#fig-total").textContent = $("#fig-mem").textContent = "—";
   $$("#details [data-m]").forEach((td) => (td.textContent = "—"));
 }
@@ -245,15 +227,6 @@ function setRunning(on) {
   }
 }
 
-function renderDiff(ops) {
-  return ops.map(([op, r, h]) =>
-    op === "ok" ? esc(r)
-    : op === "sub" ? `<span class="sub"><del>${esc(r)}</del><ins>${esc(h)}</ins></span>`
-    : op === "del" ? `<del>${esc(r)}</del>`
-    : `<ins>${esc(h)}</ins>`
-  ).join(" ");
-}
-
 function handle(ev) {
   switch (ev.stage) {
     case "queued": busy("Waiting for the previous request"); break;
@@ -261,16 +234,6 @@ function handle(ev) {
     case "asr": busy("Transcribing"); break;
     case "transcript":
       setOutput($("#transcript"), ev.asr_text);
-      if (ev.replaced_by) {
-        $("#replaced").textContent = `Demo: the language model received “${ev.replaced_by}” instead.`;
-        $("#replaced").hidden = false;
-      }
-      if (ev.alignment) {
-        $("#diff").innerHTML = renderDiff(ev.alignment);
-        $("#compare-summary").textContent =
-          `Comparison with the reference · ${ev.clip_errors} errors in ${ev.ref_words} words`;
-        $("#compare").hidden = false;
-      }
       break;
     case "llm":
       busy("Writing the answer");
@@ -308,16 +271,13 @@ async function run() {
   resetResult();
   setRunning(true);
   busy("Sending");
-  const q = new URLSearchParams();
-  if (state.input.sample) q.set("sample", state.input.sample);
-  else q.set("filename", state.input.name);
-  if ($("#perturb").checked && $("#perturb-text").value.trim()) q.set("override", $("#perturb-text").value.trim());
+  const q = new URLSearchParams({ filename: state.input.name });
 
   state.controller = new AbortController();
   let gotDone = false;
   try {
     const res = await fetch(`/api/run?${q}`, {
-      method: "POST", body: state.input.sample ? null : state.input.blob, signal: state.controller.signal,
+      method: "POST", body: state.input.blob, signal: state.controller.signal,
     });
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || `HTTP ${res.status}`);
     const reader = res.body.getReader();
@@ -366,7 +326,7 @@ async function loadHistory() {
       const mem = (r.peak_rss_app_gb ?? 0) + (r.peak_rss_llm_server_gb ?? 0);
       return `<tr>
         <td>${esc(r.time.slice(11, 16))}</td>
-        <td>${esc(r.source || "")}${r.perturbed_transcript ? " (demo)" : ""}</td>
+        <td>${esc(r.source || "")}</td>
         <td><span class="pill pill-${kind}" title="${esc(r.error || "")}"><span class="dot"></span>${label}</span></td>
         <td class="num">${fmtS(r.total_s)}</td><td class="num">${fmtS(r.asr_s)}</td><td class="num">${fmtS(r.llm_s)}</td>
         <td class="num">${mem ? fmtGB(mem) : "—"}</td></tr>`;
@@ -375,5 +335,4 @@ async function loadHistory() {
 }
 
 loadInfo();
-loadClips();
 loadHistory();

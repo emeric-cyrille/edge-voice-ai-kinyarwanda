@@ -1,4 +1,4 @@
-"""Web API with fake models: info, clips, streamed run, errors, history."""
+"""Web API with fake models: info, streamed run, errors, history."""
 import io
 import json
 import sys
@@ -35,13 +35,10 @@ def events(response):
     return [json.loads(line) for line in response.text.splitlines() if line.strip()]
 
 
-def test_page_info_and_clips(client):
+def test_page_and_info(client):
     assert "Ijwi" in client.get("/").text
     assert client.get("/api/info").json()["llm"]["variant"] == "fake"
-    clips = client.get("/api/samples").json()
-    assert len(clips) == 10 and all("reference" in c for c in clips)
-    assert client.get("/api/samples/rw_01/audio").headers["content-type"] == "audio/wav"
-    assert client.get("/api/samples/../app.py/audio").status_code == 404
+    assert client.get("/api/samples").status_code in (404, 405)
 
 
 def test_uploaded_audio_runs_and_is_logged(client):
@@ -60,9 +57,3 @@ def test_silence_and_invalid_file_are_reported(client):
     assert ev[-1]["status"] == "error" and "Cannot read 'x.mp3'" in ev[-1]["error"]
     assert [h["status"] for h in client.get("/api/history").json()] == ["error", "error"]
 
-
-def test_clip_run_includes_reference_alignment(client):
-    ev = events(client.post("/api/run?sample=rw_01"))
-    tr = next(e for e in ev if e["stage"] == "transcript")
-    assert tr["reference"] and tr["alignment"] and tr["clip_errors"] > 0
-    assert client.post("/api/run?sample=nope").status_code == 404

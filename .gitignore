@@ -18,3 +18,6 @@ tools/
 
 # Raw downloaded datasets (only the frozen evaluation clips in data/asr/ are committed)
 data/raw/
+
+# Partner logos (third-party trademarks, downloaded locally, see README)
+web/brand/
