@@ -113,6 +113,6 @@ def test_reference_gives_alignment_and_clip_wer(speech):
 def test_override_reaches_the_llm_and_is_logged(speech):
     llm = FakeStreamLLM()
     record, events = run(Pipeline(FakeASR(), llm), speech, override="umurwa mukuru wa Kenya ni uwuhe")
-    assert llm.prompts[0].startswith("umurwa mukuru wa Kenya")
+    assert '"umurwa mukuru wa Kenya ni uwuhe"' in llm.prompts[0]
     assert record["perturbed_transcript"] == "umurwa mukuru wa Kenya ni uwuhe"
     assert record["asr_transcript"] == "umurwa mukuru ni uwuhe"

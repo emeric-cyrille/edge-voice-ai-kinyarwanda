@@ -12,12 +12,23 @@ from pathlib import Path
 
 from edgevoice.audio import SAMPLE_RATE, AudioError, check_not_silent, load_audio
 
-# Instruction added around the transcript so the model answers the spoken request in Kinyarwanda.
-LLM_INSTRUCTION = "Subiza mu Kinyarwanda, mu magambo make:"
+# Frame given to the LLM around the transcript (app only; the benchmark sends the frozen prompts
+# as they are). A bare transcript followed by "Subiza mu Kinyarwanda, mu magambo make:" made the
+# model invent a topic and loop under greedy decoding when the speech was not a question
+# (2026-12-04, see docs/PROJECT_NOTES.md). Written in English: the instruction is for the model,
+# the answer is asked in Kinyarwanda.
+LLM_FRAME = (
+    "You are a voice assistant for Kinyarwanda speakers. The user's speech was transcribed "
+    "automatically, so the text may contain recognition errors.\n\n"
+    'Transcript: "{transcript}"\n\n'
+    "Reply in Kinyarwanda, in at most three short sentences. If it is a question, answer it. "
+    "If it is a statement, respond to it briefly. If the transcript makes no sense, say in "
+    "Kinyarwanda that you did not understand and ask the user to repeat."
+)
 
 
 def llm_input(transcript: str) -> str:
-    return f"{transcript}\n\n{LLM_INSTRUCTION}"
+    return LLM_FRAME.format(transcript=transcript)
 
 
 @dataclass

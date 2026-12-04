@@ -41,7 +41,7 @@ def test_success_runs_both_stages(speech):
     res = Pipeline(asr, llm).run(speech)
     assert res.error is None and res.transcript == "muraho" and res.answer == "Yego."
     assert set(res.timings) == {"load_audio_s", "asr_s", "llm_s", "total_s"}
-    assert llm.prompts[0].startswith("muraho")
+    assert '"muraho"' in llm.prompts[0]
 
 
 def test_silence_stops_before_asr(tmp_path):
@@ -73,7 +73,7 @@ def test_llm_failure_is_reported(speech):
 def test_perturbed_transcript_reaches_llm(speech):
     llm = FakeLLM()
     res = Pipeline(FakeASR(), llm).run(speech, transcript_override="murahe")
-    assert res.transcript == "murahe" and llm.prompts[0].startswith("murahe")
+    assert res.transcript == "murahe" and '"murahe"' in llm.prompts[0]
 
 
 def test_successive_requests_reuse_models(speech):
