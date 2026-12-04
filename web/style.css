@@ -115,6 +115,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .partners { display: flex; align-items: center; gap: 20px; padding-right: 16px; border-right: 1px solid var(--border); }
 .partner { display: flex; align-items: center; }
 .partner img { display: block; height: 28px; width: auto; max-width: 130px; object-fit: contain; }
+.partner-wide img { height: 40px; max-width: 120px; } /* wide logo with small text: needs more height to stay legible */
 .partner .logo-dark, .partner-name { display: none; }
 .partner-name { font-size: 12px; font-weight: 500; color: var(--text-muted); white-space: nowrap; }
 .partner.no-logo img { display: none !important; }
