@@ -26,6 +26,12 @@ MODELS = {
 GENERATION = {"n_predict": 128, "temperature": 0.0, "seed": 42, "cache_prompt": False}
 CONTEXT, THREADS = 1024, 8
 
+# App settings: the model used as intended, not the frozen benchmark settings. Sampling values are
+# Google's defaults from the model's generation_config.json. No length limit (-1): the answer ends
+# at the model's end-of-turn token, or at the latest when the context window is full.
+APP_GENERATION = {"n_predict": -1, "temperature": 1.0, "top_k": 64, "top_p": 0.95, "cache_prompt": False}
+APP_CONTEXT = 8192
+
 
 def build_prompt(user_text: str) -> str:
     return f"<|turn>user\n{user_text.strip()}<turn|>\n<|turn>model\n<|channel>thought\n<channel|>"

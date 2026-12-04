@@ -31,7 +31,8 @@ class Cancelled(Exception):
 
 def run_interaction(pipeline: Pipeline, audio_path: str | Path, emit: Callable[[dict], None],
                     cancel: threading.Event, *, source: str = "upload", override: str | None = None,
-                    reference: str | None = None, llm_pid: int | None = None) -> dict:
+                    reference: str | None = None, llm_pid: int | None = None,
+                    llm_options: dict | None = None) -> dict:
     """Run one interaction and return the record that the app logs. Never raises for user errors."""
     record = {"time": datetime.now().isoformat(timespec="seconds"), "source": source}
     timings: dict[str, float] = {}
@@ -73,7 +74,7 @@ def run_interaction(pipeline: Pipeline, audio_path: str | Path, emit: Callable[[
 
             emit({"stage": "llm"})
             t = time.perf_counter()
-            stream = pipeline.llm.stream(llm_input(transcript))
+            stream = pipeline.llm.stream(llm_input(transcript), **(llm_options or {}))
             try:
                 while True:
                     check_cancel()

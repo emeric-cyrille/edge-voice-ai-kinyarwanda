@@ -55,7 +55,8 @@ def load_samples() -> dict[str, dict]:
                           "reference": r["reference"], "file": r["file"]} for r in csv.DictReader(f)}
 
 
-def create_app(pipeline: Pipeline, info: dict, log_path: Path, llm_pid: int | None = None) -> FastAPI:
+def create_app(pipeline: Pipeline, info: dict, log_path: Path, llm_pid: int | None = None,
+               llm_options: dict | None = None) -> FastAPI:
     app = FastAPI(title="Offline Kinyarwanda voice assistant", docs_url=None, redoc_url=None)
     samples = load_samples()
     busy = threading.Lock()  # one interaction at a time: the models are shared
@@ -117,7 +118,8 @@ def create_app(pipeline: Pipeline, info: dict, log_path: Path, llm_pid: int | No
                 current["run"] = stop
                 try:
                     record = run_interaction(pipeline, audio_path, events.put, stop, source=source,
-                                             override=override, reference=reference, llm_pid=llm_pid)
+                                             override=override, reference=reference, llm_pid=llm_pid,
+                                             llm_options=llm_options)
                     record["llm"] = info.get("llm", {}).get("variant")
                     log_path.parent.mkdir(exist_ok=True)
                     with open(log_path, "a", encoding="utf-8") as f:
@@ -160,7 +162,7 @@ def main() -> None:
     import uvicorn
 
     from edgevoice.asr import NemoASR
-    from edgevoice.llm import LlamaServer
+    from edgevoice.llm import APP_CONTEXT, APP_GENERATION, LlamaServer
 
     # SIGTERM (kill, closing the terminal) must also run the `finally` below, or llama-server
     # would keep running with the model in memory.
@@ -168,16 +170,17 @@ def main() -> None:
     print("Loading ASR...", flush=True)
     asr = NemoASR()
     print(f"Loading LLM ({args.llm})...", flush=True)
-    llm = LlamaServer(args.llm, log_path=ROOT / "results/app_llm_server.log")
+    llm = LlamaServer(args.llm, context=APP_CONTEXT, log_path=ROOT / "results/app_llm_server.log")
     info = {
         "asr": {"name": "Mbaza Conformer-CTC (Afrivoice 660 h)", "runtime": "NeMo 2.4.1, PyTorch CPU",
                 "precision": "FP32", "load_s": round(asr.load_seconds, 2)},
         "llm": {"name": "Gemma 4 12B instruct", "runtime": "llama.cpp b12925, CPU", "variant": args.llm,
                 "precision": args.llm.upper(), "file_gb": round(llm.model_path.stat().st_size / 1e9, 2),
-                "load_s": round(llm.load_seconds, 2)},
+                "load_s": round(llm.load_seconds, 2), "context": APP_CONTEXT, "generation": APP_GENERATION},
     }
     try:
-        app = create_app(Pipeline(asr, llm), info, ROOT / "results/app_interactions.jsonl", llm_pid=llm.pid)
+        app = create_app(Pipeline(asr, llm), info, ROOT / "results/app_interactions.jsonl", llm_pid=llm.pid,
+                         llm_options=APP_GENERATION)
         print(f"Ready: http://127.0.0.1:{args.port}", flush=True)
         uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
     finally:

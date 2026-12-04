@@ -24,8 +24,9 @@ class FakeStreamLLM:
     def __init__(self, words=("Ni", " Kigali", "."), fail=False):
         self.words, self.fail, self.prompts, self.closed = words, fail, [], False
 
-    def stream(self, user_text):
+    def stream(self, user_text, **options):
         self.prompts.append(user_text)
+        self.options = options
         return self._gen()
 
     def _gen(self):
@@ -116,3 +117,9 @@ def test_override_reaches_the_llm_and_is_logged(speech):
     assert '"umurwa mukuru wa Kenya ni uwuhe"' in llm.prompts[0]
     assert record["perturbed_transcript"] == "umurwa mukuru wa Kenya ni uwuhe"
     assert record["asr_transcript"] == "umurwa mukuru ni uwuhe"
+
+
+def test_app_generation_options_reach_the_llm(speech):
+    llm = FakeStreamLLM()
+    run(Pipeline(FakeASR(), llm), speech, llm_options={"n_predict": -1, "temperature": 1.0})
+    assert llm.options == {"n_predict": -1, "temperature": 1.0}
