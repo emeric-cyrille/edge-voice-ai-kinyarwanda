@@ -1,0 +1,97 @@
+[
+  {
+    "prompt_id": "p1_qa_capital",
+    "task": "question answering (factual)",
+    "prompt": "Umurwa mukuru w'u Rwanda ni uwuhe? Subiza mu Kinyarwanda, mu nteruro imwe.",
+    "expected_behaviour": "One Kinyarwanda sentence naming Kigali as the capital.",
+    "response": "Umurwa mukuru w'u Rwanda ni Kigali.",
+    "identical_across_runs": true,
+    "median_wall_s": 21.163,
+    "median_tokens_per_s": 1.148,
+    "generated_tokens": 13,
+    "stop_reason": "eos",
+    "scores": {
+      "relevance": null,
+      "instruction_following": null,
+      "intelligibility": null,
+      "justification": null,
+      "factual_issues": null
+    }
+  },
+  {
+    "prompt_id": "p2_qa_independence",
+    "task": "question answering (factual)",
+    "prompt": "U Rwanda rwabonye ubwigenge mu mwaka wa angahe? Subiza mu Kinyarwanda, mu nteruro imwe.",
+    "expected_behaviour": "One Kinyarwanda sentence giving 1962 (1 July 1962 if a date is given).",
+    "response": "U Rwanda rwabonye ubwigenge mu mwaka wa 1962.",
+    "identical_across_runs": true,
+    "median_wall_s": 23.937,
+    "median_tokens_per_s": 1.256,
+    "generated_tokens": 19,
+    "stop_reason": "eos",
+    "scores": {
+      "relevance": null,
+      "instruction_following": null,
+      "intelligibility": null,
+      "justification": null,
+      "factual_issues": null
+    }
+  },
+  {
+    "prompt_id": "p3_summary",
+    "task": "summarisation",
+    "prompt": "Vuga incamake y'iki gice mu nteruro imwe, mu Kinyarwanda:\n\nKigali ni umurwa mukuru w'u Rwanda kandi ni wo mujyi munini mu gihugu. Uyu mujyi uzwiho isuku n'umutekano. Buri kwezi, abaturage bakora umuganda, bagasukura imihanda n'aho batuye. Abashyitsi benshi baturutse mu bindi bihugu baza gusura Kigali.",
+    "expected_behaviour": "Exactly one Kinyarwanda sentence that keeps the main points (Kigali, capital, clean/safe, umuganda or visitors) and adds no new facts.",
+    "response": "Dore uko ushobora kuvuga uyu mwandiko mu nteruro imwe:\n\n**Kigali ni umurwa mukuru w'u Rwanda kandi ni wo mujyi munini mu gihugu uzwiho isuku n'umutekano, aho abaturage bakora umuganda buri kwezi bakasukura imihanda n'aho batuye, kandi ni aho abashyitsi benshi baturutse mu bindi bihugu baza gusura.**",
+    "identical_across_runs": true,
+    "median_wall_s": 100.557,
+    "median_tokens_per_s": 1.21,
+    "generated_tokens": 105,
+    "stop_reason": "eos",
+    "scores": {
+      "relevance": null,
+      "instruction_following": null,
+      "intelligibility": null,
+      "justification": null,
+      "factual_issues": null
+    }
+  },
+  {
+    "prompt_id": "p4_instructions_list",
+    "task": "instruction following (format)",
+    "prompt": "Andika inama eshatu zo kwirinda malariya. Zitondeke ukoresheje imibare (1, 2, 3), kandi usubize mu Kinyarwanda.",
+    "expected_behaviour": "A numbered list of exactly three Kinyarwanda tips, e.g. sleeping under an insecticide-treated net, removing standing water, using repellent or seeking treatment early; no fourth item.",
+    "response": "Dore imbaraga (imibare) 3 ukoresheje mu kuvugira kw'uko dushobora kwirinda malaria:\n\n1. **Kuvugira imyambaro:** Twirinda malaria binyuze mu kwambara imyambaro itanga umubiri, nk'imiyambaro itanga umubiri (long sleeves) n'imiyambaro itanga umubiri (long pants) mu gihe cy'ijoro cyangwa mu bihe bimeze nk'ibyo.\n\n2. **Kugira imirimo y'",
+    "identical_across_runs": true,
+    "median_wall_s": 119.107,
+    "median_tokens_per_s": 1.184,
+    "generated_tokens": 128,
+    "stop_reason": "limit",
+    "scores": {
+      "relevance": null,
+      "instruction_following": null,
+      "intelligibility": null,
+      "justification": null,
+      "factual_issues": null
+    }
+  },
+  {
+    "prompt_id": "p5_instructions_length",
+    "task": "instruction following (length) / explanation",
+    "prompt": "Sobanura umuganda icyo ari cyo mu nteruro ebyiri gusa, mu Kinyarwanda.",
+    "expected_behaviour": "Exactly two Kinyarwanda sentences describing umuganda as community work done together by citizens, usually on the last Saturday of the month.",
+    "response": "Mu nteruro ebyiri, umuganda ni:\n\nUmuganda ni igikorwa cy'ubumwe bukorwa n'abaturanyi bafite intego yo kubaka no kurinda ibirambura by'igihugu. Ni uburyo bw'ubumwe bwubakira imiryango n'imiryango, bugarura imyitwarire myiza n'ubumwe mu muryango w'abaturanyi.",
+    "identical_across_runs": true,
+    "median_wall_s": 103.093,
+    "median_tokens_per_s": 1.13,
+    "generated_tokens": 103,
+    "stop_reason": "eos",
+    "scores": {
+      "relevance": null,
+      "instruction_following": null,
+      "intelligibility": null,
+      "justification": null,
+      "factual_issues": null
+    }
+  }
+]
