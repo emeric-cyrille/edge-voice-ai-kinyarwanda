@@ -117,6 +117,13 @@ def create_app(pipeline: Pipeline, info: dict, log_path: Path, llm_pid: int | No
 
         return StreamingResponse(stream(), media_type="application/x-ndjson")
 
+    @app.middleware("http")
+    async def revalidate(request: Request, call_next):
+        # Without this the browser may keep an old style.css or app.js after an edit.
+        response = await call_next(request)
+        response.headers.setdefault("Cache-Control", "no-cache")
+        return response
+
     app.mount("/", StaticFiles(directory=WEB, html=True), name="web")
     return app
 
