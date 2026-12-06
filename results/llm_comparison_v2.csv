@@ -1,0 +1,10 @@
+metric,bf16_v2,q4_0_v2,change_pct
+Model size on disk (GB),23.83,6.98,-70.7
+"Peak memory, llama-server RSS (GB)",24.54,14.07,-42.7
+Load time (s),96.33,13.69,-85.8
+"Generation speed (tokens/s, median of runs)",1.09,5.83,433.1
+"Generation speed (tokens/s, pooled)",0.71,3.77,433.1
+"Prompt processing (ms/token, median)",166.64,60.93,-63.4
+"Time for the 5 prompts (s, sum of medians)",233.26,85.57,-63.3
+"Quality score (rubric, out of 30)",24,22,-8.3
+"Correct answers (automatic check, out of 5)",1,1,0.0

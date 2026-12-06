@@ -1,0 +1,37 @@
+{
+  "tag": "bf16_v2",
+  "model": "models/llm-gguf/gemma-4-12b-it-bf16.gguf",
+  "disk_bytes": 23832066176,
+  "runtime": "llama.cpp b12925 llama-server, CPU",
+  "settings": {
+    "n_predict": 128,
+    "temperature": 0.0,
+    "seed": 42,
+    "cache_prompt": false,
+    "context": 1024,
+    "threads": 8,
+    "thinking": "off"
+  },
+  "prompts": [
+    "v2_p1_afriqa",
+    "v2_p2_afrimgsm",
+    "v2_p3_belebele",
+    "v2_p4_sib200",
+    "v2_p5_sib200"
+  ],
+  "runs": "1 warm-up + 3 measured per prompt",
+  "load_s": 96.33,
+  "load_kind": "cached unless stated otherwise (GGUF read earlier in the session)",
+  "peak_rss_server_bytes": 24536682496,
+  "memory_method": "psutil RSS of llama-server sampled every 10 ms during all runs (mmapped weights included)",
+  "median_tokens_per_s": 1.093,
+  "median_prompt_eval_ms_per_token": 166.64,
+  "median_wall_s_per_prompt": {
+    "v2_p1_afriqa": 59.471,
+    "v2_p2_afrimgsm": 91.249,
+    "v2_p3_belebele": 41.595,
+    "v2_p4_sib200": 24.945,
+    "v2_p5_sib200": 16.003
+  },
+  "token_counting": "Prompt tokens and generated tokens as counted by llama.cpp with the model's own tokenizer (the GGUF vocabulary), chat template included in the prompt count; the end-of-turn token is not counted as generated."
+}

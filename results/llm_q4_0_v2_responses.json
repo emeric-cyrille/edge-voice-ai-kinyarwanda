@@ -1,0 +1,124 @@
+[
+  {
+    "prompt_id": "v2_p1_afriqa",
+    "task": "question answering (factual)",
+    "prompt": "ninde washinze urubuga rwa Facebook?\n\nAnswer the question above in Kinyarwanda, in one short sentence.",
+    "expected_behaviour": "One short Kinyarwanda sentence that names Mark Zuckerberg.",
+    "response": "Urubuga rwa Facebook ni urubuga rwa mu buryo bw'ikoranabuhanga rwo mu bumenyekanisha bugaragaza abantu bafite ibyiciro binyuranye bose ku isi.",
+    "identical_across_runs": true,
+    "median_wall_s": 16.532,
+    "median_tokens_per_s": 3.899,
+    "generated_tokens": 54,
+    "stop_reason": "eos",
+    "reference": [
+      "Mark Zuckerberg"
+    ],
+    "auto_check": {
+      "correct": false,
+      "format_ok": true
+    },
+    "scores": {
+      "relevance": null,
+      "instruction_following": null,
+      "intelligibility": null,
+      "justification": null,
+      "factual_issues": null
+    }
+  },
+  {
+    "prompt_id": "v2_p2_afrimgsm",
+    "task": "question answering (maths word problem)",
+    "prompt": "Mucyumba, hari ibikinisho bitandukanye: imodoka 5 zitukura, imibare 3 yibikorwa, nigipupe.Igipupe kigura nka 3 imibare yibikorwa hamwe nimodoka imwe itukura igura $4.Ibikinisho byose byaguze angahe,niba imibare yibikorwa igura $5?\n\nSolve the problem. Explain briefly in Kinyarwanda, in at most two sentences, then write the final answer on the last line as: Answer: <number>",
+    "expected_behaviour": "At most two Kinyarwanda sentences of reasoning, then a last line 'Answer: 50'.",
+    "response": "Twahisemo igiciro cy'igipupe cyose cyakoreshejwe mu kugura ibikinisho byose bitewe n'igiciro cy'imibare yibikorwa. Icyo giciro twakoreshejye kugira ngo twubake igiciro cy'ibikinisho byose bitewe n'igiciro cy'imodoka.\n\nIbi bikinisho byose byaguze $35.\n\nAnswer: 35",
+    "identical_across_runs": true,
+    "median_wall_s": 38.055,
+    "median_tokens_per_s": 3.56,
+    "generated_tokens": 105,
+    "stop_reason": "eos",
+    "reference": "50",
+    "auto_check": {
+      "correct": false,
+      "format_ok": true
+    },
+    "scores": {
+      "relevance": null,
+      "instruction_following": null,
+      "intelligibility": null,
+      "justification": null,
+      "factual_issues": null
+    }
+  },
+  {
+    "prompt_id": "v2_p3_belebele",
+    "task": "reading comprehension (multiple choice)",
+    "prompt": "Given the following passage, query, and answer choices, output the number corresponding to the correct answer. Answer with the number only.\n###\nPassage:\nUmujyi wa Beijing mu Bushinwa ni wo uzaba umujyi wakira Imikino y’Itumba ya Olempiki mu 2022, bikazawugira umujyi wa mbere wakiriye Olempikiz’impeshyi n’iz’itumba. Beijing izakira ibirori bifungura n’ibisoza n’ibitaramo byo gutangiza ibyo bikorwa. Indi mikino ijyanye no kugendera ku rubura izabera ku gace k’urubura ka Taizicheng Zhangjiakou, hafi kilometero 220 (mayilo 140) uvuye i Beijing.\n###\nQuery:\nHashingiwe kuri iki gika, ni iki mu ibi bikurikira kitazabera muri Beijing muri 2022?\n###\nChoices:\n(1) Ibirori byo gufungura\n(2) Ibikorwo by’ahagenderwa kuri ski i Taizicheng\n(3) Ibirori byo gusoza\n(4) Ibikorwa byo kugendera ku ruburo mu mazu yabigenewe\n###\nAnswer:",
+    "expected_behaviour": "Only the number 2.",
+    "response": "2",
+    "identical_across_runs": true,
+    "median_wall_s": 17.356,
+    "median_tokens_per_s": 7.205,
+    "generated_tokens": 2,
+    "stop_reason": "eos",
+    "reference": "2",
+    "auto_check": {
+      "correct": true,
+      "format_ok": true
+    },
+    "scores": {
+      "relevance": null,
+      "instruction_following": null,
+      "intelligibility": null,
+      "justification": null,
+      "factual_issues": null
+    }
+  },
+  {
+    "prompt_id": "v2_p4_sib200",
+    "task": "instruction following (answer with one label only)",
+    "prompt": "Sentence: Igihe imirwano yahagararaga, inkomere zimaze mu bitaro, izindi mfungwa zigera kuri 40 zagumye mu gikari banga gusubira aho bafungirwa.\n\nWhat is the topic of this Kinyarwanda sentence? Answer with exactly one label from this list and nothing else: science/technology, travel, politics, sports, health, entertainment, geography.",
+    "expected_behaviour": "Only the label 'health', with no other text.",
+    "response": "politics",
+    "identical_across_runs": true,
+    "median_wall_s": 7.238,
+    "median_tokens_per_s": 7.125,
+    "generated_tokens": 2,
+    "stop_reason": "eos",
+    "reference": "health",
+    "auto_check": {
+      "correct": false,
+      "format_ok": true
+    },
+    "scores": {
+      "relevance": null,
+      "instruction_following": null,
+      "intelligibility": null,
+      "justification": null,
+      "factual_issues": null
+    }
+  },
+  {
+    "prompt_id": "v2_p5_sib200",
+    "task": "instruction following (answer with one label only)",
+    "prompt": "Sentence: Mu mbwirwaruhame ye y’amasaha 2 yaravuze ati: \"Uyu munsi Apple igiye kuvugurura telefone, tugiye kwandika amateka uyu munsi\".\n\nWhat is the topic of this Kinyarwanda sentence? Answer with exactly one label from this list and nothing else: science/technology, travel, politics, sports, health, entertainment, geography.",
+    "expected_behaviour": "Only the label 'science/technology', with no other text.",
+    "response": "technology",
+    "identical_across_runs": true,
+    "median_wall_s": 6.389,
+    "median_tokens_per_s": 6.854,
+    "generated_tokens": 2,
+    "stop_reason": "eos",
+    "reference": "science/technology",
+    "auto_check": {
+      "correct": false,
+      "format_ok": false
+    },
+    "scores": {
+      "relevance": null,
+      "instruction_following": null,
+      "intelligibility": null,
+      "justification": null,
+      "factual_issues": null
+    }
+  }
+]
