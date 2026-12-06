@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ijwi · Voice Assistant</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='6' fill='%231E3A8A'/%3E%3Cpath d='M8 12v4M12 9v10M16 7v14M20 11v6' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='6' fill='%23007A53'/%3E%3Cpath d='M8 12v4M12 9v10M16 7v14M20 11v6' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -13,19 +13,18 @@
       <div class="brand">
         <svg class="logo" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="6"/><path d="M8 12v4M12 9v10M16 7v14M20 11v6"/></svg>
         <span>Ijwi</span>
-        <button class="info" type="button" data-tip="Kinyarwanda voice assistant. Speech is transcribed and answered by two models running on this computer; nothing is sent over the network.">i</button>
       </div>
       <div class="topbar-end">
         <div class="partners" aria-label="Partners">
-          <span class="partner">
-            <img class="logo-light" src="brand/digital-umuganda.svg" alt="Digital Umuganda" onerror="this.parentElement.classList.add('no-logo')">
-            <img class="logo-dark" src="brand/digital-umuganda-white.svg" alt="Digital Umuganda" onerror="this.parentElement.classList.add('no-logo')">
-            <span class="partner-name">Digital Umuganda</span>
-          </span>
           <span class="partner partner-wide">
             <img class="logo-light" src="brand/indabax-cameroon-light.png" alt="Deep Learning IndabaX Cameroon" onerror="this.parentElement.classList.add('no-logo')">
             <img class="logo-dark" src="brand/indabax-cameroon-dark.png" alt="Deep Learning IndabaX Cameroon" onerror="this.parentElement.classList.add('no-logo')">
             <span class="partner-name">IndabaX Cameroon</span>
+          </span>
+          <span class="partner">
+            <img class="logo-light" src="brand/digital-umuganda.svg" alt="Digital Umuganda" onerror="this.parentElement.classList.add('no-logo')">
+            <img class="logo-dark" src="brand/digital-umuganda-white.svg" alt="Digital Umuganda" onerror="this.parentElement.classList.add('no-logo')">
+            <span class="partner-name">Digital Umuganda</span>
           </span>
         </div>
         <button id="theme" class="icon-btn" type="button" aria-label="Switch light or dark theme">
@@ -37,6 +36,7 @@
 
   <main class="page">
     <h1>Ask a question by voice</h1>
+    <p class="lead">Kinyarwanda voice assistant. Speech is transcribed and answered by two models running on this computer; nothing is sent over the network.</p>
 
     <div class="layout">
       <section class="card" aria-labelledby="audio-title">
@@ -149,7 +149,7 @@
   </main>
 
   <footer class="footer">
-    <p>Edge Voice AI · Digital Umuganda × Deep Learning IndabaX Cameroon · Runs offline on this computer</p>
+    <p>Edge Voice AI · Deep Learning IndabaX Cameroon × Digital Umuganda · Runs offline on this computer</p>
   </footer>
 
   <div id="tip" class="tooltip" role="tooltip" hidden></div>
