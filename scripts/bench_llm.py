@@ -11,7 +11,11 @@ Token counts: reported by llama.cpp (prompt_n, predicted_n) using the GGUF token
 Outputs (results/): llm_<tag>_runs.csv, llm_<tag>_responses.json (for 0-1-2 scoring),
 llm_<tag>_summary.json
 
+With a prompt set that has `check` fields (v2), each response also gets the automatic check
+(edgevoice.answer_check) of its last measured run.
+
 Usage: .venv/bin/python scripts/bench_llm.py --model q4_0 [--prompts p1_qa_capital,...] [--measured 3]
+       .venv/bin/python scripts/bench_llm.py --model q4_0 --set v2     (data/llm/prompts_v2.json, tag q4_0_v2)
 """
 from __future__ import annotations
 
@@ -25,6 +29,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from edgevoice.answer_check import check  # noqa: E402
 from edgevoice.llm import CONTEXT, GENERATION, THREADS, LlamaServer  # noqa: E402
 from edgevoice.memory import PeakRSS  # noqa: E402
 
@@ -33,13 +38,14 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True, help="bf16, q4_0 or a .gguf path")
     ap.add_argument("--tag", default=None)
+    ap.add_argument("--set", default="v1", choices=["v1", "v2"], help="prompt set: v1 prompts.json, v2 prompts_v2.json")
     ap.add_argument("--prompts", default=None, help="comma-separated prompt ids (default: all 5)")
     ap.add_argument("--warmup", type=int, default=1)
     ap.add_argument("--measured", type=int, default=3)
     args = ap.parse_args()
-    tag = args.tag or args.model
+    tag = args.tag or (args.model if args.set == "v1" else f"{args.model}_{args.set}")
 
-    spec = json.loads((ROOT / "data/llm/prompts.json").read_text())
+    spec = json.loads((ROOT / ("data/llm/prompts.json" if args.set == "v1" else "data/llm/prompts_v2.json")).read_text())
     prompts = spec["prompts"]
     if args.prompts:
         wanted = args.prompts.split(",")
@@ -72,6 +78,8 @@ def main() -> None:
                     "median_tokens_per_s": round(statistics.median(c.tokens_per_s for c in measured), 3),
                     "generated_tokens": measured[-1].generated_tokens,
                     "stop_reason": measured[-1].stop_reason,
+                    **({"reference": p["reference"], "auto_check": check(measured[-1].text, p["check"])}
+                       if "check" in p else {}),
                     "scores": {"relevance": None, "instruction_following": None, "intelligibility": None,
                                "justification": None, "factual_issues": None},
                 })

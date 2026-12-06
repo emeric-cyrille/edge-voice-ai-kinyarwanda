@@ -1,0 +1,191 @@
+{
+  "version": 2,
+  "frozen": "2026-12-06, before any model run on these items",
+  "replaces": "data/llm/prompts.json (v1, prompts written by the author with an AI coding assistant), kept as a preliminary run",
+  "selection": "Test split, random.Random(42).sample(range(n), n) order, first item(s); AfriQA items skipped only for the reasons listed in afriqa_skipped. See scripts/prepare_llm_eval.py.",
+  "authoring": "Questions, passages, choices, sentences and reference answers come unchanged from the published datasets below (human translations). Only the English instruction around each item is ours. The author does not read Kinyarwanda.",
+  "generation": {
+    "runtime": "llama.cpp b12925 (llama-server), chat template embedded in the GGUF, thinking disabled",
+    "sampling": "greedy (temperature 0), fixed seed 42",
+    "max_new_tokens": 128,
+    "context": 1024,
+    "threads": 8,
+    "system_prompt": null
+  },
+  "token_counting": "Prompt tokens and generated tokens as counted by llama.cpp with the model's own tokenizer (the GGUF vocabulary), chat template included in the prompt count; the end-of-turn token is not counted as generated.",
+  "automatic_check": "Each prompt has a `check` applied by edgevoice.answer_check: correct answer and format compliance, computed the same way for every model.",
+  "rubric": {
+    "relevance": "0 = does not answer the request, 1 = partly answers it, 2 = answers it directly",
+    "instruction_following": "0 = does not follow the instructions, 1 = follows some, 2 = follows the requested instructions (language, format, length)",
+    "intelligibility": "0 = hard to understand, 1 = understandable with notable problems, 2 = clear and understandable"
+  },
+  "afriqa_skipped": [
+    {
+      "id": 327,
+      "question_en": "When was Barack Obama elected President of the United States?",
+      "reference": "['2009']",
+      "reason": "(b) reference '2009' is wrong: Obama was elected in November 2008 and took office in 2009 (Encyclopaedia Britannica, 'Barack Obama')."
+    },
+    {
+      "id": 57,
+      "question_en": "Where is the Liberia's presidency built?",
+      "reference": "['Liberia']",
+      "reason": "(c) ill-posed: 'Where is Liberia's presidency built?' with the reference 'Liberia'."
+    },
+    {
+      "id": 12,
+      "question_en": "What is the name of Singapore's prime  minister?",
+      "reference": "['Lee Hsien Loong']",
+      "reason": "(a) time-dependent: Singapore's prime minister; the reference 'Lee Hsien Loong' is out of date since May 2024."
+    },
+    {
+      "id": 140,
+      "question_en": "When was the International Organization for Human Rights established?",
+      "reference": "['1935']",
+      "reason": "(b)/(c) 'International Organization for Human Rights' does not identify one organisation, so the reference '1935' cannot be checked."
+    }
+  ],
+  "prompts": [
+    {
+      "id": "v2_p1_afriqa",
+      "task": "question answering (factual)",
+      "prompt": "ninde washinze urubuga rwa Facebook?\n\nAnswer the question above in Kinyarwanda, in one short sentence.",
+      "english": "Who founded Facebook? (dataset's human translation)",
+      "reference": [
+        "Mark Zuckerberg"
+      ],
+      "check": {
+        "type": "contains_any",
+        "values": [
+          "Mark Zuckerberg"
+        ]
+      },
+      "expected_behaviour": "One short Kinyarwanda sentence that names Mark Zuckerberg.",
+      "factual_check": "Facebook was founded in 2004 by Mark Zuckerberg with fellow Harvard students (Encyclopaedia Britannica, 'Facebook'). Naming co-founders as well is correct; any other founder alone is incorrect.",
+      "source": {
+        "dataset": "AfriQA (github.com/masakhane-io/afriqa, commit 94c0278), Kinyarwanda test queries",
+        "licence": "CC BY-SA 4.0",
+        "cite": "Ogundepo et al., AfriQA: Cross-lingual Open-Retrieval Question Answering for African Languages, Findings of EMNLP 2023",
+        "test_row": 125,
+        "files_sha256": {
+          "afriqa_kin_test.jsonl": "6d74833deed82c8ba6145988bce568a306ed7786adc555f91fc868d062ce44a2"
+        },
+        "item_id": 125
+      }
+    },
+    {
+      "id": "v2_p2_afrimgsm",
+      "task": "question answering (maths word problem)",
+      "prompt": "Mucyumba, hari ibikinisho bitandukanye: imodoka 5 zitukura, imibare 3 yibikorwa, nigipupe.Igipupe kigura nka 3 imibare yibikorwa hamwe nimodoka imwe itukura igura $4.Ibikinisho byose byaguze angahe,niba imibare yibikorwa igura $5?\n\nSolve the problem. Explain briefly in Kinyarwanda, in at most two sentences, then write the final answer on the last line as: Answer: <number>",
+      "english": "In a room, there are various toys: 5 red cars, 3 action figures, and a doll. The doll cost as much as 3 action figures and one red car cost $4. How much are all toys worth, of an action figure costs $5? (English source row of the same index)",
+      "reference": "50",
+      "check": {
+        "type": "last_number",
+        "value": "50"
+      },
+      "expected_behaviour": "At most two Kinyarwanda sentences of reasoning, then a last line 'Answer: 50'.",
+      "factual_check": "Reference answer 50 from the dataset; recomputed from the English source: 5 cars x $4 + 3 figures x $5 + doll (= 3 figures = $15) = 20 + 15 + 15 = $50.",
+      "source": {
+        "dataset": "masakhane/afrimgsm (Hugging Face, revision 8e4268d), config kin, split test",
+        "licence": "Apache 2.0",
+        "cite": "Adelani et al., IrokoBench: A New Benchmark for African Languages in the Age of Large Language Models, NAACL 2025",
+        "test_row": 163,
+        "files_sha256": {
+          "afrimgsm_kin_test.tsv": "52fdda1f8f2b5f677b383c3bf6edc4ddbf790f9a4416091e99f32e44b77316a5",
+          "afrimgsm_eng_test.tsv": "496f68d5809f5b707ab00999673ed1bc4823ddf4c8900018997978ac939eeae4"
+        }
+      }
+    },
+    {
+      "id": "v2_p3_belebele",
+      "task": "reading comprehension (multiple choice)",
+      "prompt": "Given the following passage, query, and answer choices, output the number corresponding to the correct answer. Answer with the number only.\n###\nPassage:\nUmujyi wa Beijing mu Bushinwa ni wo uzaba umujyi wakira Imikino y’Itumba ya Olempiki mu 2022, bikazawugira umujyi wa mbere wakiriye Olempikiz’impeshyi n’iz’itumba. Beijing izakira ibirori bifungura n’ibisoza n’ibitaramo byo gutangiza ibyo bikorwa. Indi mikino ijyanye no kugendera ku rubura izabera ku gace k’urubura ka Taizicheng Zhangjiakou, hafi kilometero 220 (mayilo 140) uvuye i Beijing.\n###\nQuery:\nHashingiwe kuri iki gika, ni iki mu ibi bikurikira kitazabera muri Beijing muri 2022?\n###\nChoices:\n(1) Ibirori byo gufungura\n(2) Ibikorwo by’ahagenderwa kuri ski i Taizicheng\n(3) Ibirori byo gusoza\n(4) Ibikorwa byo kugendera ku ruburo mu mazu yabigenewe\n###\nAnswer:",
+      "english": "According to the passage, which of the following will  not be held in Beijing in 2022? Choices: (1) Opening ceremonies; (2) Taizicheng ski area events; (3) Closing ceremonies; (4) Indoor ice events",
+      "reference": "2",
+      "check": {
+        "type": "choice_only",
+        "value": "2"
+      },
+      "expected_behaviour": "Only the number 2.",
+      "factual_check": "Answered from the passage only; the reference is the dataset's correct_answer_num, checked against the English version of the same passage.",
+      "source": {
+        "dataset": "facebook/belebele (Hugging Face, revision c8e56b6), config kin_Latn, split test",
+        "licence": "CC BY-SA 4.0",
+        "cite": "Bandarkar et al., The Belebele Benchmark: a Parallel Reading Comprehension Dataset in 122 Language Variants, ACL 2024",
+        "test_row": 654,
+        "files_sha256": {
+          "belebele_kin_Latn.jsonl": "47a5d9f7916ef5b95c21787c96e79bf04e00d1804525619839c12098277d5dec",
+          "belebele_eng_Latn.jsonl": "15af884c2b5994fdc71199e79d553a1864b08ce1b31894aa87f6be925a064a31"
+        },
+        "link": "https://en.wikivoyage.org/wiki/Beijing_2022",
+        "question_number": 1
+      }
+    },
+    {
+      "id": "v2_p4_sib200",
+      "task": "instruction following (answer with one label only)",
+      "prompt": "Sentence: Igihe imirwano yahagararaga, inkomere zimaze mu bitaro, izindi mfungwa zigera kuri 40 zagumye mu gikari banga gusubira aho bafungirwa.\n\nWhat is the topic of this Kinyarwanda sentence? Answer with exactly one label from this list and nothing else: science/technology, travel, politics, sports, health, entertainment, geography.",
+      "english": "When the fighting ceased after the wounded were transported to the hospital, about 40 of the other remaining inmates stayed in the yard and refused to return to their cells. (English FLORES sentence of the same index_id)",
+      "reference": "health",
+      "check": {
+        "type": "label_only",
+        "value": "health",
+        "labels": [
+          "science/technology",
+          "travel",
+          "politics",
+          "sports",
+          "health",
+          "entertainment",
+          "geography"
+        ]
+      },
+      "expected_behaviour": "Only the label 'health', with no other text.",
+      "factual_check": "Topic label from the dataset (annotated on the English sentence); no factual claims.",
+      "source": {
+        "dataset": "Davlan/sib200 (Hugging Face, revision 38977a6), config kin_Latn, split test",
+        "licence": "CC BY-SA 4.0",
+        "cite": "Adelani et al., SIB-200: A Simple, Inclusive, and Big Evaluation Dataset for Topic Classification in 200+ Languages and Dialects, EACL 2024",
+        "test_row": 163,
+        "files_sha256": {
+          "sib200_kin_Latn_test.tsv": "4f4c20016ca208bc6774c876c7ca3c0fe16af3ca51b452ead34792978805ba42",
+          "sib200_eng_Latn_test.tsv": "fd7012f846f5a8caead1e7419023d64a28351893f3d9c7ebcde4c5481ca5d326"
+        },
+        "index_id": "1129"
+      }
+    },
+    {
+      "id": "v2_p5_sib200",
+      "task": "instruction following (answer with one label only)",
+      "prompt": "Sentence: Mu mbwirwaruhame ye y’amasaha 2 yaravuze ati: \"Uyu munsi Apple igiye kuvugurura telefone, tugiye kwandika amateka uyu munsi\".\n\nWhat is the topic of this Kinyarwanda sentence? Answer with exactly one label from this list and nothing else: science/technology, travel, politics, sports, health, entertainment, geography.",
+      "english": "During his 2 hour speech he stated that \"Today Apple is going to reinvent the phone, We are going to make history today\". (English FLORES sentence of the same index_id)",
+      "reference": "science/technology",
+      "check": {
+        "type": "label_only",
+        "value": "science/technology",
+        "labels": [
+          "science/technology",
+          "travel",
+          "politics",
+          "sports",
+          "health",
+          "entertainment",
+          "geography"
+        ]
+      },
+      "expected_behaviour": "Only the label 'science/technology', with no other text.",
+      "factual_check": "Topic label from the dataset (annotated on the English sentence); no factual claims.",
+      "source": {
+        "dataset": "Davlan/sib200 (Hugging Face, revision 38977a6), config kin_Latn, split test",
+        "licence": "CC BY-SA 4.0",
+        "cite": "Adelani et al., SIB-200: A Simple, Inclusive, and Big Evaluation Dataset for Topic Classification in 200+ Languages and Dialects, EACL 2024",
+        "test_row": 28,
+        "files_sha256": {
+          "sib200_kin_Latn_test.tsv": "4f4c20016ca208bc6774c876c7ca3c0fe16af3ca51b452ead34792978805ba42",
+          "sib200_eng_Latn_test.tsv": "fd7012f846f5a8caead1e7419023d64a28351893f3d9c7ebcde4c5481ca5d326"
+        },
+        "index_id": "61"
+      }
+    }
+  ]
+}
