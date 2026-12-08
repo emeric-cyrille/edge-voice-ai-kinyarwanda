@@ -1,0 +1,192 @@
+1
+00:00:01,900 --> 00:00:05,829
+This is my submission for the Edge Voice AI technical test:
+
+2
+00:00:05,829 --> 00:00:10,157
+a voice assistant for Kinyarwanda that runs entirely on a laptop,
+
+3
+00:00:10,157 --> 00:00:12,322
+with no Internet connection.
+
+4
+00:00:13,922 --> 00:00:16,871
+A spoken question goes through two models.
+
+5
+00:00:16,991 --> 00:00:22,378
+A speech recognition model from Digital Umuganda turns the audio into text.
+
+6
+00:00:22,498 --> 00:00:28,706
+Then a language model, Gemma 4, with twelve billion parameters, writes the answer.
+
+7
+00:00:28,826 --> 00:00:33,981
+Both run on the processor of one laptop, with 32 gigabytes of memory.
+
+8
+00:00:33,981 --> 00:00:36,523
+The graphics card is not used.
+
+9
+00:00:38,023 --> 00:00:43,539
+For this demo, the Wi-Fi is switched off: the laptop cannot reach the Internet.
+
+10
+00:00:43,659 --> 00:00:46,830
+I start the app with the reduced language model.
+
+11
+00:00:46,830 --> 00:00:50,499
+Both models load once, and stay in memory together.
+
+12
+00:00:52,499 --> 00:00:54,531
+First, a question by voice.
+
+13
+00:00:54,531 --> 00:00:56,562
+I do not speak Kinyarwanda,
+
+14
+00:00:56,562 --> 00:01:02,280
+so the microphone input plays a recorded sentence from a public dataset.
+
+15
+00:01:04,026 --> 00:01:10,276
+(recorded sentence in Kinyarwanda, played into the microphone input)
+
+16
+00:01:14,980 --> 00:01:18,112
+The speech model writes the transcript first.
+
+17
+00:01:20,630 --> 00:01:24,539
+Then the language model writes its answer, word by word.
+
+18
+00:01:30,780 --> 00:01:33,045
+The app measures each interaction:
+
+19
+00:01:33,045 --> 00:01:36,942
+the total time, and the peak memory of the two models.
+
+20
+00:01:41,330 --> 00:01:44,710
+A second request, this time from an audio file.
+
+21
+00:01:44,710 --> 00:01:48,749
+Nothing is restarted: the models are already loaded.
+
+22
+00:01:57,155 --> 00:02:00,458
+Bad inputs are stopped before the models run.
+
+23
+00:02:00,458 --> 00:02:04,062
+A silent file is refused: no speech detected.
+
+24
+00:02:04,905 --> 00:02:10,374
+A text file renamed as an MP3 is refused too, with a clear message.
+
+25
+00:02:11,305 --> 00:02:15,032
+A request can be cancelled while the answer is being written.
+
+26
+00:02:24,922 --> 00:02:27,268
+And the next one runs normally.
+
+27
+00:02:37,995 --> 00:02:43,641
+The session log shows it: six requests in a row, with a single start of the app.
+
+28
+00:02:45,886 --> 00:02:50,051
+The second clip shows how a recognition error reaches the answer.
+
+29
+00:02:50,171 --> 00:02:54,742
+The speaker says that the currency of the Falklands is the Falkland pound.
+
+30
+00:02:54,862 --> 00:02:58,597
+The speech model writes two other words in place of the name.
+
+31
+00:02:58,717 --> 00:03:01,361
+The language model only sees the transcript:
+
+32
+00:03:01,361 --> 00:03:04,124
+the name of the islands never reaches it.
+
+33
+00:03:06,224 --> 00:03:11,561
+Now the reduction. The language model is published with sixteen-bit weights:
+
+34
+00:03:11,561 --> 00:03:13,968
+a file of almost 24 gigabytes.
+
+35
+00:03:14,088 --> 00:03:17,001
+I converted it to the GGUF format,
+
+36
+00:03:17,001 --> 00:03:21,927
+then quantized it to four bits myself, with llama.cpp.
+
+37
+00:03:23,927 --> 00:03:29,966
+On the same laptop and the same prompts, the file is 71 percent smaller,
+
+38
+00:03:29,966 --> 00:03:36,304
+peak memory drops by 43 percent, and text is generated 3.4 times faster.
+
+39
+00:03:36,424 --> 00:03:37,886
+On the quality rubric,
+
+40
+00:03:37,886 --> 00:03:43,137
+the reduced model loses one point out of thirty on the first series of prompts,
+
+41
+00:03:43,137 --> 00:03:45,364
+and two points on the second.
+
+42
+00:03:47,664 --> 00:03:50,597
+The speech model is used as published.
+
+43
+00:03:50,597 --> 00:03:54,842
+On ten test clips, its word error rate is 29.4 percent,
+
+44
+00:03:54,842 --> 00:03:59,387
+and it runs about eighteen times faster than real time.
+
+45
+00:03:59,507 --> 00:04:04,415
+Not done yet: a review of the prompts and scores by a Kinyarwanda speaker,
+
+46
+00:04:04,415 --> 00:04:08,296
+a reduction of the speech model, and tests on a phone.
+
+47
+00:04:10,396 --> 00:04:15,057
+The code, the data, the raw results and the report are in the repository.
+
+48
+00:04:15,057 --> 00:04:16,825
+Thank you for watching.
+
