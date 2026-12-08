@@ -6,7 +6,7 @@ This repository is my submission to the Edge Voice AI technical test of Digital 
 
 Author: Kenmegne Fokam Emeric Cyrille
 
-- Technical report (in French): [docs/Rapport_technique.pdf](docs/Rapport_technique.pdf)
+- Technical report: [docs/Technical_report.pdf](docs/Technical_report.pdf) (English) and [docs/Rapport_technique.pdf](docs/Rapport_technique.pdf) (French, same content)
 - Effort log (time spent, obstacles, assistance used, unfinished work): [docs/EFFORT_LOG.md](docs/EFFORT_LOG.md)
 
 ## How it works
@@ -276,7 +276,7 @@ tests/                36 automated tests
 requirements/         exact package versions of the two environments
 setup.sh              installation and downloads
 pyproject.toml        pytest settings
-docs/                 technical report and effort log
+docs/                 technical report (English and French) and effort log
 ```
 
 ## Limits
