@@ -13,6 +13,12 @@ __pycache__/
 # Local install logs
 logs/
 
+# llama-server logs written by the benchmarks and the app
+results/*.log
+
+# Test cache
+.pytest_cache/
+
 # Third-party binaries and sources (fetched by setup.sh)
 tools/
 
