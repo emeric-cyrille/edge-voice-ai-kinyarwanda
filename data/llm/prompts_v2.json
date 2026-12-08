@@ -1,7 +1,7 @@
 {
   "version": 2,
   "frozen": "2026-12-06, before any model run on these items",
-  "replaces": "data/llm/prompts.json (v1, prompts written by the author with an AI coding assistant), kept as a preliminary run",
+  "replaces": "data/llm/prompts.json (v1, prompts written for this test), kept as a preliminary run",
   "selection": "Test split, random.Random(42).sample(range(n), n) order, first item(s); AfriQA items skipped only for the reasons listed in afriqa_skipped. See scripts/prepare_llm_eval.py.",
   "authoring": "Questions, passages, choices, sentences and reference answers come unchanged from the published datasets below (human translations). Only the English instruction around each item is ours. The author does not read Kinyarwanda.",
   "generation": {

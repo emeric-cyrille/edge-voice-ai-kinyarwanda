@@ -1,6 +1,6 @@
 {
   "frozen": "2026-12-02, before any LLM benchmark run",
-  "authoring": "Prompts drafted by the author with an AI coding assistant; the author does not speak Kinyarwanda. Not yet reviewed by a native speaker: any review will be recorded here, and the prompts will not be changed after the first measured run.",
+  "authoring": "Prompts written for this test. The Kinyarwanda text was translated from English by machine; the author does not speak Kinyarwanda. Not yet reviewed by a native speaker: any review will be recorded here, and the prompts will not be changed after the first measured run.",
   "generation": {
     "runtime": "llama.cpp b12925 (llama-completion), chat template embedded in the GGUF, thinking disabled",
     "sampling": "greedy (temperature 0), fixed seed 42",

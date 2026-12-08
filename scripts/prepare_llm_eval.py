@@ -217,7 +217,7 @@ def main() -> None:
     spec = {
         "version": 2,
         "frozen": "2026-12-06, before any model run on these items",
-        "replaces": "data/llm/prompts.json (v1, prompts written by the author with an AI coding assistant), "
+        "replaces": "data/llm/prompts.json (v1, prompts written for this test), "
                     "kept as a preliminary run",
         "selection": f"Test split, random.Random({SEED}).sample(range(n), n) order, first item(s); AfriQA "
                      "items skipped only for the reasons listed in afriqa_skipped. See scripts/prepare_llm_eval.py.",
