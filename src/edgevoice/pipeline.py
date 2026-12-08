@@ -15,8 +15,8 @@ from edgevoice.audio import SAMPLE_RATE, AudioError, check_not_silent, load_audi
 # Frame given to the LLM around the transcript (app only; the benchmark sends the frozen prompts
 # as they are). A bare transcript followed by "Subiza mu Kinyarwanda, mu magambo make:" made the
 # model invent a topic and loop under greedy decoding when the speech was not a question
-# (2026-12-04, see docs/PROJECT_NOTES.md). Written in English: the instruction is for the model,
-# the answer is asked in Kinyarwanda.
+# (2026-12-04). Written in English: the instruction is for the model, the answer is asked in
+# Kinyarwanda.
 LLM_FRAME = (
     "You are a voice assistant for Kinyarwanda speakers. The user's speech was transcribed "
     "automatically, so the text may contain recognition errors.\n\n"
@@ -61,8 +61,8 @@ class Pipeline:
         return self.llm.complete(llm_input(transcript))
 
     def run(self, audio_path: str | Path, transcript_override: str | None = None) -> Result:
-        """Full interaction. `transcript_override` replaces the ASR output (used only for the
-        clearly labelled error-propagation demo)."""
+        """Full interaction. `transcript_override` replaces the ASR output (used by a test to
+        check that a wrong transcript reaches the LLM as it is)."""
         res = Result()
         t0 = time.perf_counter()
         try:
