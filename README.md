@@ -7,7 +7,7 @@ This repository is my submission to the Edge Voice AI technical test of Digital 
 Author: Kenmegne Fokam Emeric Cyrille
 
 - Technical report: [docs/Technical_report.pdf](docs/Technical_report.pdf) (English) and [docs/Rapport_technique.pdf](docs/Rapport_technique.pdf) (French, same content)
-- Effort log (time spent, obstacles, assistance used, unfinished work): [docs/EFFORT_LOG.md](docs/EFFORT_LOG.md)
+- Effort log (time spent, obstacles, unfinished work): [docs/EFFORT_LOG.md](docs/EFFORT_LOG.md)
 
 ## How it works
 
