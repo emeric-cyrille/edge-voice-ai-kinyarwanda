@@ -1,44 +1,63 @@
 #!/usr/bin/env bash
-# One-time setup (needs internet). After this, everything runs offline.
+# One-time setup on an Intel Mac (needs internet and about 60 GB of free disk space).
+# After it, everything runs offline. It can be run again: finished steps are skipped.
 set -euo pipefail
 cd "$(dirname "$0")"
 
 PY=${PY:-python3.12}
+PIP_OPTS=(--retries 10 --timeout 60 --no-deps)
+
+# 1. Python environments, with the exact package versions used for the measurements.
+#    The reasons for the main pins are at the top of the two files in requirements/.
+#    torch.nn.attention (torch >= 2.3), which NeMo 2.4.1 imports, is provided at runtime by
+#    src/edgevoice/torch_compat.py.
+#      .venv          ASR, benchmarks, web app, tests
+#      .venv-convert  llama.cpp's convert_hf_to_gguf.py only
 [ -d .venv ] || "$PY" -m venv .venv
 .venv/bin/pip install --upgrade pip
-# Intel Macs: the last PyTorch wheel is 2.2.2, so NeMo is pinned to 2.4.1 (NeMo >= 3.0 needs torch >= 2.6).
-.venv/bin/pip install --retries 10 --timeout 60 \
-  "torch==2.2.2" "torchaudio==2.2.2" "numpy<2" "nemo_toolkit[asr]==2.4.1" \
-  imageio-ffmpeg onnx onnxruntime pytest "huggingface_hub[cli]"
-# pyarrow >= 21 needs numpy 2, which breaks torch 2.2.2. NeMo imports `datasets` (-> pyarrow) but
-# does not use it for inference, so pip's "datasets requires pyarrow>=21" warning is harmless.
-.venv/bin/pip install --retries 10 --timeout 60 --only-binary=pyarrow "pyarrow==20.0.0"
-# torch.nn.attention (torch >= 2.3) is provided by src/edgevoice/torch_compat.py at runtime.
-# Local web app (app.py): FastAPI + uvicorn only; the page in web/ has no build step and no CDN.
-.venv/bin/pip install --retries 10 --timeout 60 "fastapi==0.115.12" "uvicorn==0.34.0"
-
-# Second venv for llama.cpp's convert_hf_to_gguf.py. Deviations from its requirements file:
-# torch 2.2.2 instead of 2.11 (no newer Intel Mac wheel), numpy 1.x, and gguf-py is not installed
-# (it pins numpy >= 2.2.6); the script imports gguf-py from the llama.cpp sources instead.
+.venv/bin/pip install "${PIP_OPTS[@]}" -r requirements/venv.txt
 [ -d .venv-convert ] || "$PY" -m venv .venv-convert
-.venv-convert/bin/pip install --retries 10 --timeout 60 \
-  --only-binary=sentencepiece,tokenizers,safetensors \
-  "torch==2.2.2" "numpy<2" "transformers==4.57.6" \
-  "sentencepiece>=0.1.98,<0.3.0" "protobuf>=4.21.0,<5.0.0" safetensors tqdm pyyaml requests
+.venv-convert/bin/pip install --upgrade pip
+.venv-convert/bin/pip install "${PIP_OPTS[@]}" -r requirements/venv-convert.txt
 
-# Models (gated on the Hub: accept the terms, then `hf auth login`).
+# 2. llama.cpp, pinned build: prebuilt macOS x64 binaries, and the sources for
+#    convert_hf_to_gguf.py.
+LLAMA_TAG=b12925
+LLAMA_BIN="llama-$LLAMA_TAG-bin-macos-x64.tar.gz"
+LLAMA_SRC="$LLAMA_TAG.tar.gz"
+mkdir -p tools/llama.cpp
+(
+  cd tools/llama.cpp
+  if [ ! -x "llama-$LLAMA_TAG/llama-server" ]; then
+    curl -fL --retry 5 -C - -o "$LLAMA_BIN" \
+      "https://github.com/ggml-org/llama.cpp/releases/download/$LLAMA_TAG/$LLAMA_BIN"
+    tar -xzf "$LLAMA_BIN"
+  fi
+  if [ ! -f "llama.cpp-$LLAMA_TAG/convert_hf_to_gguf.py" ]; then
+    curl -fL --retry 5 -C - -o "$LLAMA_SRC" \
+      "https://github.com/ggml-org/llama.cpp/archive/refs/tags/$LLAMA_TAG.tar.gz"
+    tar -xzf "$LLAMA_SRC"
+  fi
+)
+
+# 3. Models, at the revisions that were measured. Both repositories are gated on the Hugging
+#    Face Hub: accept their terms on the model pages, then log in.
+if ! .venv/bin/python -c "import sys; from huggingface_hub import get_token; sys.exit(0 if get_token() else 1)"; then
+  echo "Not logged in to the Hugging Face Hub." >&2
+  echo "Run '.venv/bin/hf auth login', then run ./setup.sh again." >&2
+  exit 1
+fi
 .venv/bin/hf download DigitalUmuganda/Mbaza-ASR-Afrivoice-660h Mbaza-ASR-Afrivoice-660h.nemo \
-  --local-dir models/asr-baseline
+  --revision b0f6082dd0cbeea46e8b99ad01baf0712e41691b --local-dir models/asr-baseline
 .venv/bin/hf download google/gemma-4-12B-it-qat-q4_0-unquantized \
   model.safetensors config.json generation_config.json tokenizer.json tokenizer_config.json \
   chat_template.jinja processor_config.json \
-  --local-dir models/llm-baseline
+  --revision b6ed86275a6a5735884e208bfed95b445a684ca2 --local-dir models/llm-baseline
 
-# llama.cpp (pinned build): prebuilt macOS x64 binaries + sources for convert_hf_to_gguf.py
-LLAMA_TAG=b12925
-mkdir -p tools/llama.cpp && cd tools/llama.cpp
-curl -fL --retry 5 -C - -o "llama-$LLAMA_TAG-bin-macos-x64.tar.gz" \
-  "https://github.com/ggml-org/llama.cpp/releases/download/$LLAMA_TAG/llama-$LLAMA_TAG-bin-macos-x64.tar.gz"
-curl -fL --retry 5 -C - -o "$LLAMA_TAG.tar.gz" \
-  "https://github.com/ggml-org/llama.cpp/archive/refs/tags/$LLAMA_TAG.tar.gz"
-tar -xzf "llama-$LLAMA_TAG-bin-macos-x64.tar.gz" && tar -xzf "$LLAMA_TAG.tar.gz"
+# The two weight files must be the ones that were measured (SHA-256 published on the Hub).
+shasum -a 256 -c <<'EOF'
+fe4de5a3988e138d4b939bfa3a7cdacb511f2adec21821d78ff4886a22a68d95  models/asr-baseline/Mbaza-ASR-Afrivoice-660h.nemo
+26f2cee4292298a3f9f92209643c37c80e34e011381e22434088870d9439a0a0  models/llm-baseline/model.safetensors
+EOF
+
+echo "Setup done. Next step: reduce the language model (see the README)."
